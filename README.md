@@ -13,7 +13,7 @@ Each task is a folder with the prompt, any input files, an answer key and a rubr
 
 ![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
 
-**What it found** on six structural review tasks (micro1 Eval Hackathon, November 2026; [all results](docs/results.md), [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU)):
+**What it found** on six structural review tasks (micro1 Eval Hackathon, November 2026; [all results](docs/results.md), [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU), [article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)):
 
 - **0 of 42 trials passed.** Four current models earned every computation item, but chose the neighbouring clause or an older code edition, or skipped a check the draft review never raised.
 - **13 of 42 passed with the code text as look-up tools.** Governing-clause items rose from 0% to 73%; trials without an answer rose from 3 to 10.

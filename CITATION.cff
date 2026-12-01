@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this harness or its results, please cite it as below."
+title: "Expert Eval Harness: expert-written tasks, automatic grading and difficulty gates for evaluating language models on professional work"
+type: software
+authors:
+  - family-names: Azadegan
+    given-names: Saba
+version: 0.4.0
+date-released: 2026-12-01
+license: MIT
+repository-code: "https://github.com/sabaazdn73/expert-eval-harness"
+url: "https://www.tnega.app/eval/"
+abstract: >-
+  A small, dependency-free Python harness for evaluating language models on expert
+  tasks with answer keys written by domain experts. It runs each task several times
+  per model in a shared sandbox, grades every answer item by item with two graders
+  from different model families and expert adjudication, tests each key on reference,
+  lure and boundary answers before paid runs, and reports pass@k, pass^k and
+  confidence intervals. It includes structural engineering review tasks under US
+  codes and a team review mode for multi-agent runs.
+keywords:
+  - LLM evaluation
+  - AI safety
+  - benchmark
+  - LLM-as-a-judge
+  - multi-agent
+  - structural engineering
+  - building codes
+  - ACI 318
+  - ASCE 7

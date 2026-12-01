@@ -2,28 +2,55 @@
 
 **Expert-written tasks, automatic grading, and a gate that decides which tasks are hard enough to keep.** A small, dependency-free Python harness for evaluating Claude and Gemini models on professional tasks in structural engineering and finance.
 
+[![eval](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml)
+[![grader-check](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](AGENTS.md)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](AGENTS.md)
+[![GitHub stars](https://img.shields.io/github/stars/sabaazdn73/expert-eval-harness?style=social)](https://github.com/sabaazdn73/expert-eval-harness/stargazers)
+
 Each task is a folder with the prompt, any input files, an answer key and a rubric written by a domain expert. The harness runs every task on several models, several times each, grades the answers, and reports how often each model gets it right.
 
+![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
+
+**What it found** on six structural review tasks (micro1 Eval Hackathon, November 2026; [all results](docs/results.md), [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU)):
+
+- **0 of 42 trials passed.** Four current models earned every computation item, but chose the neighbouring clause or an older code edition, or skipped a check the draft review never raised.
+- **13 of 42 passed with the code text as look-up tools.** Governing-clause items rose from 0% to 73%; trials without an answer rose from 3 to 10.
+- **A six-agent review team found the right doubt and then argued it away.** The whole conversation, the task and the grade are in [docs/team-review](docs/team-review/) ([video](https://www.youtube.com/watch?v=RV5GsyJo4Ys)).
+
+## Try it in one minute
+
+No API key, no cost, no packages to install:
+
+```bash
+git clone https://github.com/sabaazdn73/expert-eval-harness
+cd expert-eval-harness
+python3 -m harness.run run --models mock-good mock-bad --k 2
+```
+
+Then run real models on the public sample task with your own key (see [Quick start](#quick-start)).
+
+## What it does
+
+- **Expert keys, not only rubrics.** Items worth points, some of them required; a trial passes only at or above the pass score with every required item earned.
+- **Two graders from different model families**, their agreement, and an expert who decides every disagreement.
+- **The key is tested before money is spent:** a reference answer must pass, and a lure answer and a boundary answer must fail. A GitHub Actions check blocks a change that breaks this.
+- **Reliability, not one lucky answer:** several trials per task, pass@k, pass^k and confidence intervals.
+- **The same environment for every model:** a shared local sandbox with a Python tool and a turn limit, and an optional library of the cited standards as look-up tools.
+- **Team review mode:** one model works as a review team in a shared channel, with a checker that sends wrong parts back.
+- **Cost control:** budgets per billing account, an estimate before every run, call and turn caps, and batch runs at half price.
+- **Difficulty and quality gates**, and a local dashboard for building tasks with human sign-off gates.
+
+## Contribute a task
+
+Tasks from practising engineers and other experts are welcome: a Eurocode or other national-code version of a review task, other disciplines (geotechnical, fire, MEP, bridges), or other professions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the task format and how a task is checked before it is merged. Questions and ideas: [Discussions](https://github.com/sabaazdn73/expert-eval-harness/discussions) or [issues](https://github.com/sabaazdn73/expert-eval-harness/issues).
+
+## Cite
+
+If you use the harness or its results, please cite it with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows a "Cite this repository" button).
+
 > **Status: v0.4.** Runs on live Claude and Gemini models with key-scored tasks, one or two graders (Claude and Gemini) with agreement statistics and expert adjudication, an equipped grader, separate cost budgets per billing account, and batch runs at half price. All tasks in this repository are original; private tasks are kept outside it.
-
-## Related work
-
-This harness is the measuring side of [Tnega](https://github.com/sabaazdn73/tnega) ([tnega.app](https://www.tnega.app)), an AI reviewer for structural drawings in development. Before that agent is trusted with real drawings, its tasks are run and graded here.
-
-The rest of my civil and structural engineering work, all public:
-
-| Work | What it is | Links |
-|---|---|---|
-| AI reviewer for structural drawings | The agent this harness tests. It is being built to check reinforced concrete drawings against ACI 318-19 and ASCE 7-16 and to send every life-safety finding to an engineer. It does not review drawings yet. | [tnega.app](https://www.tnega.app) · [4-minute talk](https://www.youtube.com/watch?v=JYRgS2VCLQQ) |
-| Task pipeline and results | The six micro1 Eval Hackathon tasks, each with its drawings, the nine stages it went through and its results with and without the code library. | [tnega.app/eval](https://www.tnega.app/eval/) · [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU) |
-| RC Code Town | Six types of US concrete structures in 3D at true scale. Clicking a part shows the governing provisions and the errors AI models tend to make there (84 failure cards, 25 review scenarios). Some tasks in this harness are set on these buildings. | [tnega.app/town](https://www.tnega.app/town/) |
-| Review notebook, web edition | The notebook in [docs/review-notebook](docs/review-notebook/README.md) as web pages. | [tnega.app/notebook](https://www.tnega.app/notebook/) |
-| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%). Vibration-based assessment was the subject of my MSc research. | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
-| BIM practice | A free course: model one reinforced concrete building in 32 exercises with free tools. An IFC checker in the browser says, line by line, what is right. | [tnega.app/bim](https://www.tnega.app/bim/) · [code](https://github.com/sabaazdn73/open-structural-bim-course) |
-| Reclaimed steel reliability | FORM, checked by importance sampling and Monte Carlo, to calibrate the partial factor that gives a Eurocode member of reclaimed steel the same reliability as one of modern steel. | [code](https://github.com/sabaazdn73/reclaimed-steel-reliability) |
-| Pipeline damage detection with ML | Surrogate models trained on simplified FEM simulations of wall-thickness loss in a pipe. Gaussian process regression reached R² = 0.997, with uncertainty bounds. | [code](https://github.com/sabaazdn73/Pipeline-Damage-ML) |
-
-Two sole-author papers on the tasks in this harness are under review: "Can an AI-drafted review be signed? Language model errors in concrete design review" (ISEC-2027) and "Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap" (EG-ICE 2027). The method is also published on [Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7).
 
 ## Method
 
@@ -359,11 +386,30 @@ python3 -m harness.run gate runs/<run_id> --mode quality --model claude-haiku-5-
 
 ## Adding a task
 
-Copy a task folder, write the prompt, list the final answers in `answer_format`, and add `checks` (with tolerances) and `rubric` items. Put the full worked solution in `expert_notes`: the judge uses it as ground truth. Keep answer keys out of any public benchmark you want to stay uncontaminated.
+The full guide is in [CONTRIBUTING.md](CONTRIBUTING.md). In short: copy a task folder, write the prompt, list the final answers in `answer_format`, and add `checks` (with tolerances) and `rubric` items. Put the full worked solution in `expert_notes`: the judge uses it as ground truth. Keep answer keys out of any public benchmark you want to stay uncontaminated.
 
 ## CI
 
 `.github/workflows/eval.yml` runs the unit tests and the offline self-test on every push. From the Actions tab, **Run workflow** runs live models with the `ANTHROPIC_API_KEY` repository secret and fails the job if the quality gate is not met.
+
+## Related work
+
+This harness is the measuring side of [Tnega](https://github.com/sabaazdn73/tnega) ([tnega.app](https://www.tnega.app)), an AI reviewer for structural drawings in development. Before that agent is trusted with real drawings, its tasks are run and graded here.
+
+The rest of my civil and structural engineering work, all public:
+
+| Work | What it is | Links |
+|---|---|---|
+| AI reviewer for structural drawings | The agent this harness tests. It is being built to check reinforced concrete drawings against ACI 318-19 and ASCE 7-16 and to send every life-safety finding to an engineer. It does not review drawings yet. | [tnega.app](https://www.tnega.app) · [4-minute talk](https://www.youtube.com/watch?v=JYRgS2VCLQQ) |
+| Task pipeline and results | The six micro1 Eval Hackathon tasks, each with its drawings, the nine stages it went through and its results with and without the code library. | [tnega.app/eval](https://www.tnega.app/eval/) · [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU) |
+| RC Code Town | Six types of US concrete structures in 3D at true scale. Clicking a part shows the governing provisions and the errors AI models tend to make there (84 failure cards, 25 review scenarios). Some tasks in this harness are set on these buildings. | [tnega.app/town](https://www.tnega.app/town/) |
+| Review notebook, web edition | The notebook in [docs/review-notebook](docs/review-notebook/README.md) as web pages. | [tnega.app/notebook](https://www.tnega.app/notebook/) |
+| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%). Vibration-based assessment was the subject of my MSc research. | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
+| BIM practice | A free course: model one reinforced concrete building in 32 exercises with free tools. An IFC checker in the browser says, line by line, what is right. | [tnega.app/bim](https://www.tnega.app/bim/) · [code](https://github.com/sabaazdn73/open-structural-bim-course) |
+| Reclaimed steel reliability | FORM, checked by importance sampling and Monte Carlo, to calibrate the partial factor that gives a Eurocode member of reclaimed steel the same reliability as one of modern steel. | [code](https://github.com/sabaazdn73/reclaimed-steel-reliability) |
+| Pipeline damage detection with ML | Surrogate models trained on simplified FEM simulations of wall-thickness loss in a pipe. Gaussian process regression reached R² = 0.997, with uncertainty bounds. | [code](https://github.com/sabaazdn73/Pipeline-Damage-ML) |
+
+Two sole-author papers on the tasks in this harness are under review: "Can an AI-drafted review be signed? Language model errors in concrete design review" (ISEC-2027) and "Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap" (EG-ICE 2027). The method is also published on [Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7).
 
 ## License
 

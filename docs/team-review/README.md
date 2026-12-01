@@ -74,7 +74,9 @@ the same grader.
 ## Reading it
 
 This is one trial, so it shows a mechanism, not a rate. Every agent is the same model, so the team shares one blind
-spot: here the 2016 edition recalled from memory instead of the 2022 text. The team caught every error that could be
+spot: here a provision recalled wrongly from memory. The code-basis agent had no ASCE 7-22 text and recalled no 1.5
+factor in ASCE 7-16, but ASCE 7-16 §12.12.4 already multiplied these displacements by 1.5R/C<sub>d</sub>, and ASCE 7-22
+§12.12.3 uses δ<sub>MCE</sub>. The team caught every error that could be
 found from the documents in the package, and missed the one that needed the current code text, which no agent had.
 Alone, Sonnet passed this task only when it could look the text up. The next run to make is the team with
 `--model-library`, to see whether the team adds anything once the governing text is in reach.

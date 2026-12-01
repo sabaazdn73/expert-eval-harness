@@ -81,7 +81,7 @@
    ]
   },
   "scores": {
-   "a01r3-special-walls-utah": {
+   "m1-t5-special-walls-utah": {
     "claude-haiku-5-5": [
      2.0,
      0.0
@@ -185,7 +185,7 @@
    }
   },
   "passes_by_task": {
-   "a01r3-special-walls-utah": 0,
+   "m1-t5-special-walls-utah": 0,
    "m1-t1-screen-panel-connections": 0,
    "m1-t2-skybridge-sliding-bearing": 0,
    "m1-t3-concrete-mix-submittals": 0,
@@ -193,7 +193,7 @@
    "m1-t6-egress-stair-sliding-seat": 0
   },
   "pass_score": {
-   "a01r3-special-walls-utah": 11,
+   "m1-t5-special-walls-utah": 11,
    "m1-t1-screen-panel-connections": 10,
    "m1-t2-skybridge-sliding-bearing": 9,
    "m1-t3-concrete-mix-submittals": 11,
@@ -201,7 +201,7 @@
    "m1-t6-egress-stair-sliding-seat": 9
   },
   "max_score": {
-   "a01r3-special-walls-utah": 14,
+   "m1-t5-special-walls-utah": 14,
    "m1-t1-screen-panel-connections": 13,
    "m1-t2-skybridge-sliding-bearing": 12,
    "m1-t3-concrete-mix-submittals": 14,
@@ -288,7 +288,7 @@
    ]
   },
   "scores": {
-   "a01r3-special-walls-utah": {
+   "m1-t5-special-walls-utah": {
     "claude-haiku-5-5": [
      8.0,
      6.0
@@ -392,7 +392,7 @@
    }
   },
   "passes_by_task": {
-   "a01r3-special-walls-utah": 0,
+   "m1-t5-special-walls-utah": 0,
    "m1-t1-screen-panel-connections": 2,
    "m1-t2-skybridge-sliding-bearing": 5,
    "m1-t3-concrete-mix-submittals": 3,
@@ -400,7 +400,7 @@
    "m1-t6-egress-stair-sliding-seat": 3
   },
   "pass_score": {
-   "a01r3-special-walls-utah": 11,
+   "m1-t5-special-walls-utah": 11,
    "m1-t1-screen-panel-connections": 10,
    "m1-t2-skybridge-sliding-bearing": 9,
    "m1-t3-concrete-mix-submittals": 11,
@@ -408,7 +408,7 @@
    "m1-t6-egress-stair-sliding-seat": 9
   },
   "max_score": {
-   "a01r3-special-walls-utah": 14,
+   "m1-t5-special-walls-utah": 14,
    "m1-t1-screen-panel-connections": 13,
    "m1-t2-skybridge-sliding-bearing": 12,
    "m1-t3-concrete-mix-submittals": 14,

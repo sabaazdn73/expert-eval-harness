@@ -100,7 +100,7 @@ def to_parts(content, code_execution):
             if text.startswith("(File ") and text.endswith("is in the sandbox; also shown below.)"):
                 name = text[len("(File "):-len(" is in the sandbox; also shown below.)")]
                 # Gemini's sandbox does not keep the file name: say so, or the model keeps opening a path that is
-                # not there until Vertex ends the request (a01r3 looped this way, 15 to 23 code runs, no answer).
+                # not there until Vertex ends the request (the special shear wall task looped this way, 15 to 23 code runs, no answer).
                 text = (f"(File {name} is shown below and attached as data. In the code sandbox it does not have this "
                         f"file name: list the working directory to find it, or copy the values you need from below.)")
             parts.append({"text": text})

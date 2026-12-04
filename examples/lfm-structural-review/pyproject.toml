@@ -1,0 +1,17 @@
+[project]
+name = "lfm-structural-review"
+version = "0.1.0"
+description = "Small language models on structural engineering review tasks, graded item by item against expert keys"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "openai",
+    "pandas",
+    "python-dotenv",
+]
+
+[dependency-groups]
+dev = ["jupyter"]
+
+[tool.uv]
+package = false

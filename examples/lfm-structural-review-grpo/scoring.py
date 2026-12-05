@@ -69,8 +69,10 @@ def check_one(check, answer):
         tolerance = max(check.get("tol_abs", 0.0), abs(expected) * check.get("tol_rel", 0.0))
         return abs(value - expected) <= tolerance
     if kind == "bool":
-        value = got if isinstance(got, bool) else str(got).strip().lower() in ("true", "yes", "1")
-        return value == expected
+        if isinstance(got, bool):
+            return got == expected
+        text = str(got).strip().lower()
+        return text in ("true", "false", "yes", "no") and (text in ("true", "yes")) == expected
     if kind == "choice":
         return str(got).strip().lower() == str(expected).strip().lower()
     return False

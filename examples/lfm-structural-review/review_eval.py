@@ -119,8 +119,10 @@ def check_item(check: dict, answer: dict | None) -> bool:
         return False
     got = answer[check["field"]]
     if check.get("type", "number") == "bool":
-        value = got if isinstance(got, bool) else str(got).strip().lower() in ("true", "yes", "1")
-        return value == check["expected"]
+        if isinstance(got, bool):
+            return got == check["expected"]
+        text = str(got).strip().lower()
+        return text in ("true", "false", "yes", "no") and (text in ("true", "yes")) == check["expected"]
     try:
         value = float(str(got).replace(",", ""))
     except ValueError:

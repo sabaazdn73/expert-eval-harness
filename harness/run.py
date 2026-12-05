@@ -133,7 +133,13 @@ def _check_value(check, answer):
         ok = abs(g - exp) <= tol
         return ok, f"{field}: got {g}, expected {exp} ± {tol:g}"
     if kind == "bool":
-        g = got if isinstance(got, bool) else str(got).strip().lower() in ("true", "yes", "1")
+        # Only a real true/false answer counts: "inadequate", 1.0 or "" must not pass a false verdict.
+        if isinstance(got, bool):
+            g = got
+        elif str(got).strip().lower() in ("true", "false", "yes", "no"):
+            g = str(got).strip().lower() in ("true", "yes")
+        else:
+            return False, f"{field}: not true or false ({got!r})"
         return g == exp, f"{field}: got {g}, expected {exp}"
     if kind == "choice":
         ok = str(got).strip().lower() == str(exp).strip().lower()

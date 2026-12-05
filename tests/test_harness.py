@@ -648,6 +648,15 @@ def test_check_accepts_listed_alternative():
     assert not check_one(ch, {"a": "approve"})[0]
 
 
+def test_bool_check_fails_a_non_answer():
+    from harness.run import check_one
+    c = {"field": "adequate", "type": "bool", "expected": False}
+    for got in (1.0, 0, "inadequate", "", None):
+        assert not check_one(c, {"adequate": got})[0], got
+    for got in (False, "false", " No "):
+        assert check_one(c, {"adequate": got})[0], got
+
+
 def test_item_ids_written_as_the_grader_may_write_them():
     from harness.run import _item_id
     assert [_item_id(x) for x in ["1", 1, "item 1", "Item 5a", "#3", "1.", "item_2"]] == ["1", "1", "1", "5a", "3", "1", "2"]

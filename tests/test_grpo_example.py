@@ -71,6 +71,13 @@ class TestReward(unittest.TestCase):
         self.assertEqual(score(self.task["checks"], key_reply(self.task, adequate=not adequate))[0], 0.0)
         self.assertAlmostEqual(score(self.task["checks"], key_reply(self.task, bo_mm=1))[0], 7 / 8)
 
+    def test_a_non_answer_does_not_pass_a_false_verdict(self):
+        check = {"field": "ok", "type": "bool", "expected": False}
+        for got in (1.0, 0, "inadequate", "", None):
+            self.assertFalse(check_one(check, {"ok": got}), got)
+        for got in (False, "false", " No "):
+            self.assertTrue(check_one(check, {"ok": got}), got)
+
     def test_trl_reward_function_reads_conversational_completions(self):
         completions = [[{"role": "assistant", "content": key_reply(self.task)}], [{"role": "assistant", "content": "no json"}]]
         self.assertEqual(review_reward(completions, [self.checks, self.checks]), [1.0, 0.0])

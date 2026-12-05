@@ -13,7 +13,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "examples", "lfm-structural-review-grpo"))
 
 import punching_shear as ps  # noqa: E402
-from scoring import make_tasks, parse_answer, review_reward, score  # noqa: E402
+from scoring import check_one, make_tasks, parse_answer, review_reward, score  # noqa: E402
 
 
 def key_reply(task, **changes):
@@ -44,6 +44,15 @@ class TestGenerator(unittest.TestCase):
                 if flaw != "none":
                     wrong = ps._evaluate(task["params"], flaw)
                     self.assertTrue(any(abs(wrong[k] / key[k] - 1) > 0.03 for k in ("vc_MPa", "vu_MPa")))
+
+    def test_inch_pound_expression_b_passes_the_vc_check(self):
+        params = {"location": "interior", "c1": 300, "c2": 1200, "d": 200, "fc": 30, "vu_kn": 500, "msc_knm": 0.0}
+        key = ps._evaluate(params)
+        self.assertEqual(key["governing_expression"], "b")
+        mpa_per_psi = 0.006894757293168361
+        vc_us = (2 + 4 / 4) * math.sqrt(30 / mpa_per_psi) * mpa_per_psi  # 2.4% below the SI 0.17 form
+        check = next(c for c in ps.build_checks(key, True) if c["field"] == "vc_MPa")
+        self.assertTrue(check_one(check, {"vc_MPa": vc_us}))
 
     def test_train_and_test_sets_do_not_overlap(self):
         train = make_tasks(300, seed=0)

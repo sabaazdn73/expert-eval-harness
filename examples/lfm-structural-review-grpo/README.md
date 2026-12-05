@@ -51,4 +51,4 @@ The notebook has not been run end to end yet, so there are no results here. They
 
 - One family of tasks: punching shear without shear reinforcement, with moment transfer at interior columns only. A model that learns it has learned one check, not structural review.
 - The reward checks the numbers and the verdict, not the reasoning. A reply can earn points with the right numbers for the wrong reason, so read the replies as well as the scores.
-- A reply that uses the inch-pound coefficients of ACI 318-19 instead of the SI ones lands within the 2% tolerance on vc.
+- The keys use the SI equations of ACI 318-19 Appendix C. vc and phi vc are checked to 3%, so a reply that converts the inch-pound equations exactly still passes: expression (b) differs by 2.4%.

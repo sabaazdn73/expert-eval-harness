@@ -226,20 +226,24 @@ class Batches(unittest.TestCase):
             self.assertAlmostEqual(tool["high"]["anthropic"], tool_b["high"]["anthropic"])
 
 
+def tiny_library(lib):
+    """A code-ref library of one source, "A", with 49 one-line pages."""
+    os.makedirs(lib)
+    c = sqlite3.connect(os.path.join(lib, "refs.sqlite"))
+    c.execute("CREATE VIRTUAL TABLE pages USING fts5(source UNINDEXED, page UNINDEXED, body)")
+    for i in range(1, 50):
+        c.execute("INSERT INTO pages VALUES ('A', ?, ?)", (i, f"clause 18.10.{i} wall boundary element page {i}"))
+    c.commit()
+    json.dump({"sources": [{"id": "A", "family": "ACI 318", "edition": "318-19", "status": "superseded", "kind": "standard",
+                            "path": "x.pdf"}],
+               "ibc_adoption": {"IBC 2024": {"ACI 318": "318-19"}}}, open(os.path.join(lib, "sources.json"), "w"))
+    return lib
+
+
 class Library(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        lib = os.path.join(self.tmp.name, "lib")
-        os.makedirs(lib)
-        c = sqlite3.connect(os.path.join(lib, "refs.sqlite"))
-        c.execute("CREATE VIRTUAL TABLE pages USING fts5(source UNINDEXED, page UNINDEXED, body)")
-        for i in range(1, 50):
-            c.execute("INSERT INTO pages VALUES ('A', ?, ?)", (i, f"clause 18.10.{i} wall boundary element page {i}"))
-        c.commit()
-        json.dump({"sources": [{"id": "A", "family": "ACI 318", "edition": "318-19", "status": "superseded", "kind": "standard",
-                                "path": "x.pdf"}],
-                   "ibc_adoption": {"IBC 2024": {"ACI 318": "318-19"}}}, open(os.path.join(lib, "sources.json"), "w"))
-        self.lib = RefLibrary(lib)
+        self.lib = RefLibrary(tiny_library(os.path.join(self.tmp.name, "lib")))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -907,6 +911,232 @@ class TeamReview(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(tmp, "runs", "tm", by["mock-good"]["team"]["channel"])))
         meta = json.load(open(os.path.join(tmp, "runs", "tm", "meta.json")))
         self.assertEqual(meta["team"], {"agents": 4, "rounds": 1, "revisions": 1})
+
+
+class TeamLibrary(unittest.TestCase):
+    """--team-library code-basis: one agent holds the code library, and what it says about the code is checked."""
+
+    def test_lookups_keep_what_was_shown_and_stop_at_the_budget(self):
+        with tempfile.TemporaryDirectory() as d:
+            look = grader_tools.Lookups(RefLibrary(tiny_library(os.path.join(d, "lib"))), budget=4)
+            look("code_ref_editions", {})
+            hits = json.loads(look("code_ref_search", {"query": "18.10.7"}))
+            self.assertIn("page 7", look("code_ref_page", {"source": "A", "pdf_page": hits[0]["pdf_page"]}))
+            self.assertTrue(look("code_ref_page", {"source": "A", "pdf_page": 99}).startswith("error:"))
+            over = look("code_ref_page", {"source": "A", "pdf_page": 8})
+            self.assertIn("look-up budget reached (4 in one post)", over)
+            seen = look.seen()
+            self.assertEqual((seen["calls"], seen["searches"]), (5, 1))
+            self.assertEqual([(p["source"], p["page"], p["how"]) for p in seen["pages"]],
+                             [("editions", None, "editions"), ("A", 7, "search"), ("A", 7, "page")])
+
+    def test_a_stamp_stands_only_for_a_page_opened_in_the_same_post(self):
+        from harness import team
+        seen = {"calls": 5, "searches": 1, "pages": [
+            {"source": "editions", "page": None, "how": "editions"}, {"source": "asce7-22", "page": 412, "how": "page"},
+            {"source": "asce7-22", "page": 120, "how": "page"}, {"source": "asce7-22", "page": 121, "how": "search"}]}
+        post = ("ASCE 7-22 governs [LOOKED-UP: editions]. 12.12.3 uses the MCE displacement [LOOKED-UP: asce7-22 p.412]. "
+                "Same clause [looked up: ASCE 7-22, page 412]. No such factor [LOOKED-UP: asce7-22 p.99]. "
+                "Drift limit [LOOKED-UP: asce7-22 pp. 120-121]. Amended locally [LOOKED-UP: the Utah amendments]. "
+                "Cd is 5 [FROM-MEMORY]. No keeper rule [NOT-FOUND].")
+        text, rep = team.check_stamps(post, seen, 16)
+        self.assertEqual(rep["looked_up"], ["editions", "asce7-22 p.412", "ASCE 7-22, page 412"])
+        self.assertEqual(rep["unconfirmed"], ["asce7-22 p.99", "asce7-22 pp. 120-121", "the Utah amendments"])
+        self.assertEqual(team.check_stamps("x [LOOKED-UP: asce7-22 p.412-11]", seen)[1]["looked_up"], ["asce7-22 p.412-11"])
+        self.assertEqual((rep["from_memory"], rep["not_found"], rep["unstamped"]), (1, 1, False))
+        self.assertIn("[UNCONFIRMED: asce7-22 p.99: not opened in this post]", text)
+        self.assertIn("[UNCONFIRMED: asce7-22 pp. 120-121: seen only as a search excerpt, the page was not opened]", text)
+        self.assertIn("[UNCONFIRMED: the Utah amendments: it names no page]", text)
+        self.assertTrue(text.endswith("[harness] Stamp check: 3 LOOKED-UP confirmed against the pages opened in this post; "
+                                      "3 could not be confirmed and are marked UNCONFIRMED; 1 FROM-MEMORY; 1 NOT-FOUND. "
+                                      "Look-ups used: 5 of 16."))
+
+    def test_a_post_without_look_ups_cannot_claim_the_code(self):
+        from harness import team
+        text, rep = team.check_stamps("I recall no 1.5 factor in the separation clause.", None, 16)
+        self.assertTrue(rep["unstamped"])
+        self.assertIn("no stamps, so every statement about the code in this post counts as from memory", text)
+        text, rep = team.check_stamps("Nothing on keepers [NOT-FOUND]. ELF allowed [LOOKED-UP: editions].",
+                                      {"calls": 0, "searches": 0, "pages": []}, 16)
+        self.assertEqual((rep["not_found"], rep["looked_up"], len(rep["unconfirmed"])), (0, [], 2))
+        self.assertIn("no search was made in this post", text)
+        self.assertIn("the editions table was not read in this post", text)
+
+    def scripted(self, roles):
+        def solve(cx, sfx):
+            role = cx[-1]["text"]
+            roles.append((sfx, role))
+            if "code-basis engineer on a structural review team" in role:
+                return ("IBC 2024 adopts ASCE 7-22 [LOOKED-UP: editions]. The bearing follows 12.12.3 [FROM-MEMORY].",
+                        {"library_seen": {"calls": 1, "searches": 0, "pages": [{"source": "editions", "page": None, "how": "editions"}]}}, [], "")
+            if "You lead" in role:
+                return '{"agents": [{"id": "bearing", "member": "bearing"}, {"id": "demand", "member": "seismic demand"}]}', {}, [], ""
+            if sfx == "team-code-basis":
+                self.assertIn("DISPUTE: open 12.12.3: is the MCE displacement required?", role)
+                return ("12.12.3 requires the MCE displacement [LOOKED-UP: asce7-22 p.412].",
+                        {"library_seen": {"calls": 2, "searches": 1, "pages": [{"source": "asce7-22", "page": 412, "how": "page"}]}}, [], "")
+            if "These questions were addressed to you" in role:
+                return "5.32 in. against 5.0 in. of travel stands.\nDISPUTE @code-basis: open 12.12.3: is the MCE displacement required?", {}, [], ""
+            if "You are the bearing agent" in role:
+                return "FINDINGS: travel 5.0 in.\nASK @demand: what is the MCE movement?", {}, [], ""
+            if "You are the demand agent" in role:
+                return "FINDINGS: 3.66 in. at design level.", {}, [], ""
+            if "checking engineer" in role:
+                return "Final.\n```json\n{}\n```", {}, [], ""
+            raise AssertionError(role)
+        return solve
+
+    def test_a_dispute_left_open_after_the_rounds_gets_a_look_up_post(self):
+        from harness import team
+        roles = []
+        final, usage, trace, note, channel, agents = team.run_team(
+            {"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}], self.scripted(roles),
+            basis_lookups=16)
+        self.assertEqual([(m["from"], m["kind"]) for m in channel],
+                         [("code-basis", "basis"), ("lead", "plan"), ("bearing", "findings"), ("demand", "findings"),
+                          ("demand", "answer"), ("code-basis", "answer"), ("checker", "final")])
+        self.assertEqual(channel[4]["to"], ["bearing"])
+        self.assertEqual((channel[5]["to"], channel[5]["round"]), (["demand"], 3))  # asked in round 2, answered after it
+        self.assertEqual(channel[5]["stamps"]["looked_up"], ["asce7-22 p.412"])
+        self.assertIn("1 LOOKED-UP confirmed", channel[5]["text"])
+        self.assertEqual(team.stamp_totals(channel), {"posts": 2, "looked_up": 2, "unconfirmed": 0, "from_memory": 1,
+                                                      "not_found": 0, "unstamped_posts": 0, "lookups": 3})
+        self.assertIn("code library on the code basis only", note)
+        by = {}
+        for sfx, role in roles:
+            by.setdefault(sfx, []).append(role)
+        for role in by["team-code-basis"]:  # the holder is told to stamp, and how many look-ups it has
+            self.assertIn("You have 16 look-ups", role)
+            self.assertNotIn("DISPUTE @code-basis:", role)
+        for sfx in ("team-bearing", "team-demand"):  # the others are told what a stamp means and not to give way
+            self.assertTrue(all("Do not withdraw or weaken a finding because of a statement that is not LOOKED-UP" in r
+                                and "DISPUTE @code-basis:" in r for r in by[sfx]), sfx)
+        self.assertIn("REVISE @code-basis: the clause to open", by["team-checker"][0])
+        self.assertNotIn("stamp", by["team-lead"][0])
+        self.assertEqual((len(roles), team.call_count(2, 1, 1, basis_library=True)), (7, 13))
+
+    def test_without_the_option_no_agent_hears_of_stamps_and_nothing_is_checked(self):
+        from harness import team
+        roles = []
+        solve = self.scripted(roles)
+        final, usage, trace, note, channel, agents = team.run_team(
+            {"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}],
+            lambda cx, sfx: ("I recall no factor.", {}, [], "") if sfx == "team-code-basis" and "addressed to you" in cx[-1]["text"]
+            else solve(cx, sfx))
+        self.assertFalse(any("LOOKED-UP" in role for _, role in roles))
+        self.assertFalse(any("stamps" in m for m in channel))
+        self.assertNotIn("[harness]", channel[0]["text"])
+        # a DISPUTE line is then only text: it is not routed, and nothing is added after the rounds
+        self.assertEqual([(m["from"], m["kind"], m["to"]) for m in channel][4:],
+                         [("demand", "answer", ["bearing"]), ("checker", "final", [])])
+
+    def test_page_marks_stamps_and_disputes(self):
+        from harness import team
+        page = team.render_html([{"n": 1, "round": 1, "from": "code-basis", "to": [], "kind": "answer",
+                                  "text": "A [LOOKED-UP: a p.3] B [FROM-MEMORY] C [UNCONFIRMED: a p.9: not opened in this post]"
+                                          "\nDISPUTE @code-basis: open it"}], "t")
+        self.assertEqual((page.count('class="st read"'), page.count('class="st recall"'), page.count('class="ask"')), (1, 2, 1))
+
+    @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"})
+    def test_run_gives_the_library_to_the_code_basis_agent_only(self):
+        tmp = tempfile.mkdtemp()
+        key_task(os.path.join(tmp, "tasks", "t"))
+        lib = tiny_library(os.path.join(tmp, "lib"))
+        equipped, plain, over = [], [], []
+
+        def fake_equipped(model, content, lib, executor=None, tools=None, **kw):
+            equipped.append([t["name"] for t in tools])
+            if "These questions were addressed to you" in content[-1]["text"]:
+                executor("code_ref_page", {"source": "A", "pdf_page": 40})
+                return "18.10.40 applies [LOOKED-UP: A p.40].", {"stop_reason": "end_turn"}, [{"tool": "code_ref_page", "input": {}}]
+            executor("code_ref_editions", {})
+            executor("code_ref_page", {"source": "A", "pdf_page": 3})
+            over.append(executor("code_ref_page", {"source": "A", "pdf_page": 40}))  # the third of two look-ups
+            return ("ACI 318-19 governs [LOOKED-UP: editions]. 18.10.3 [LOOKED-UP: A p.3]. 18.10.40 [LOOKED-UP: A p.40].",
+                    {"stop_reason": "end_turn"}, [{"tool": "code_ref_page", "input": {}}] * 3)
+
+        def fake_call(model, content, **kw):
+            if model != "fake-model":
+                return json.dumps({"items": [{"id": "1", "points": 2}, {"id": "2", "points": 1}]}), {"stop_reason": "end_turn"}
+            role = content[-1]["text"]
+            plain.append(role)
+            if "You lead" in role:
+                return '{"agents": [{"id": "bearing", "member": "bearing"}]}', {}
+            if "You are the bearing agent" in role:
+                return "FINDINGS: short.\nDISPUTE @code-basis: open 18.10.40: does it apply?", {}
+            return "Final answer.", {"stop_reason": "end_turn"}
+        argv = ["run", "run", "--models", "fake-model:1", "--tasks", os.path.join(tmp, "tasks", "t"), "--name", "tl",
+                "--warmup", "0", "--judge", "claude-sonnet-5-5", "--yes", "--team", "--team-library", "code-basis"]
+        with mock.patch.object(run, "ROOT", tmp), mock.patch("sys.stdout", new=io.StringIO()), \
+                mock.patch.object(api, "call", side_effect=fake_call), \
+                mock.patch.object(grader_tools, "run_equipped", side_effect=fake_equipped):
+            with mock.patch("sys.argv", argv), self.assertRaises(SystemExit) as stop:
+                run.main()  # without --model-library and a library the option has nothing to give
+            self.assertIn("add --team, --model-library and --ref-lib", str(stop.exception))
+            with mock.patch("sys.argv", argv + ["--model-library", "--ref-lib", lib, "--team-lookups", "2"]):
+                run.main()
+        self.assertEqual(len(equipped), 2)  # the code basis's two posts; the lead, the member and the checker have no tools
+        self.assertTrue(all("code_ref_page" in names for names in equipped))
+        self.assertEqual(len(plain), 3)
+        self.assertIn("look-up budget reached (2 in one post)", over[0])
+        row = run.read_results(os.path.join(tmp, "runs", "tl", "results.jsonl"))[0]
+        self.assertTrue(row["passed"])
+        self.assertEqual(row["team"]["disputes"], 1)
+        self.assertEqual(row["team"]["stamps"], {"posts": 2, "looked_up": 3, "unconfirmed": 1, "from_memory": 0,
+                                                 "not_found": 0, "unstamped_posts": 0, "lookups": 4})
+        meta = json.load(open(os.path.join(tmp, "runs", "tl", "meta.json")))
+        self.assertEqual(meta["team"], {"agents": 4, "rounds": 1, "revisions": 1, "library": "code-basis", "lookups": 2})
+        channel = json.load(open(os.path.join(tmp, "runs", "tl", "channels", "t__fake-model__trial1.json")))["channel"]
+        self.assertIn("[UNCONFIRMED: A p.40: not opened in this post]", channel[0]["text"])
+        self.assertEqual(channel[0]["stamps"]["budget"], 2)
+        report = open(os.path.join(tmp, "runs", "tl", "report.md")).read()
+        self.assertIn("code library held by the code-basis agent only (2 look-ups a post, its stamps checked)", report)
+
+    @mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key", "EEH_UNSAFE_SANDBOX": "1"})
+    def test_in_the_shared_sandbox_the_other_agents_get_python_but_not_the_library(self):
+        tmp = tempfile.mkdtemp()
+        task = key_task(os.path.join(tmp, "tasks", "t"))
+        json.dump({k: v for k, v in task.items() if k not in ("dir", "prompt_text")} | {"code_execution": True},
+                  open(os.path.join(tmp, "tasks", "t", "task.json"), "w"))
+        lib = tiny_library(os.path.join(tmp, "lib"))
+        bodies = []
+
+        def create(body):
+            bodies.append(json.loads(json.dumps(body)))
+            first = body["messages"][0]["content"]
+            role = next(b["text"] for b in reversed(first) if "<your_role>" in b.get("text", ""))
+            done = {"stop_reason": "end_turn", "usage": {}}
+            if "code-basis engineer on a structural review team" in role:
+                if len(body["messages"]) == 1:  # it opens the adoption table and one page, then writes
+                    return {"stop_reason": "tool_use", "usage": {}, "content": [
+                        {"type": "tool_use", "id": "a", "name": "code_ref_editions", "input": {}},
+                        {"type": "tool_use", "id": "b", "name": "code_ref_page", "input": {"source": "A", "pdf_page": 3}}]}
+                self.assertIn("page 3", body["messages"][2]["content"][1]["content"])
+                return dict(done, content=[{"type": "text", "text": "ACI 318-19 [LOOKED-UP: editions]. 18.10.3 "
+                                            "[LOOKED-UP: A p.3]. 18.10.9 [LOOKED-UP: A p.9]."}])
+            if "You lead" in role:
+                return dict(done, content=[{"type": "text", "text": '{"agents": [{"id": "wall", "member": "wall"}]}'}])
+            return dict(done, content=[{"type": "text", "text": "FINDINGS: fine." if "wall agent" in role else "Final."}])
+        verdict = json.dumps({"items": [{"id": "1", "points": 2}, {"id": "2", "points": 1}]})
+        argv = ["run", "run", "--models", "claude-x:1", "--tasks", os.path.join(tmp, "tasks", "t"), "--name", "tl",
+                "--warmup", "0", "--judge", "claude-sonnet-5-5", "--yes", "--sandbox", "local", "--team",
+                "--model-library", "--ref-lib", lib, "--team-library", "code-basis"]
+        with mock.patch.object(run, "ROOT", tmp), mock.patch("sys.stdout", new=io.StringIO()), mock.patch("sys.argv", argv), \
+                mock.patch.object(api, "create", side_effect=create), \
+                mock.patch.object(api, "call", return_value=(verdict, {"stop_reason": "end_turn"})):
+            run.main()
+        tools = {}
+        for b in bodies:
+            role = next(x["text"] for x in reversed(b["messages"][0]["content"]) if "<your_role>" in x.get("text", ""))
+            who = "code-basis" if "code-basis engineer" in role else "other"
+            tools.setdefault(who, set()).add(tuple(t["name"] for t in b["tools"]))
+            self.assertEqual("code_ref tools" in b["system"], who == "code-basis")
+        self.assertEqual(tools, {"code-basis": {("run_python", "code_ref_editions", "code_ref_search", "code_ref_page")},
+                                 "other": {("run_python",)}})
+        row = run.read_results(os.path.join(tmp, "runs", "tl", "results.jsonl"))[0]
+        self.assertEqual(row["team"]["stamps"], {"posts": 1, "looked_up": 2, "unconfirmed": 1, "from_memory": 0,
+                                                 "not_found": 0, "unstamped_posts": 0, "lookups": 2})
+        self.assertEqual(len(row["library_lookups"]), 2)
 
 
 class LiveView(unittest.TestCase):

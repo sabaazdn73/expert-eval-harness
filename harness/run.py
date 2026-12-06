@@ -26,7 +26,7 @@ from harness import team
 from harness import live
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HARNESS_VERSION = "2026-11-27 (team review mode; batch runs at half price; separate Claude/Google budgets, second grader, adjudication, preflight)"
+HARNESS_VERSION = "2026-12-06 (team review mode, code library on the code basis with checked stamps; batch runs at half price; separate Claude/Google budgets, second grader, adjudication, preflight)"
 SYSTEM = ("You are an expert answering a professional task. Work carefully, state assumptions, "
           "and do not invent facts, standards or citations. If the task's premise or figures are wrong "
           "or inconsistent, say so instead of forcing an answer.")
@@ -502,7 +502,8 @@ def estimate_cost(tasks, ks, judges, a):
                 if getattr(a, "team", False) is True:  # a real flag, not a stand-in object
                     # every agent reads the same files (from the cache after the first) and writes its own post;
                     # roughly one trial's cost per agent call, a little less for the short posts
-                    cost *= team.call_count(a.team_agents, a.team_rounds, a.team_revisions) * (0.5 if side == "low" else 1.0)
+                    cost *= team.call_count(a.team_agents, a.team_rounds, a.team_revisions,
+                                            a.team_library == "code-basis") * (0.5 if side == "low" else 1.0)
                 add(m, side, cost)
             # gradings: every trial of every model is graded by every judge
             answer_tok = min(out, 12000)  # the graded text is the answer, not the thinking
@@ -684,6 +685,10 @@ def cmd_run(a):
         print(f"reference library: {lib_dir}" + (" (model: excerpts)" if a.with_refs else "") + (" (model: as tools)" if a.model_library else "") + ("" if a.grade_without_library else " (grader)"))
     if a.judge_tools:
         print(f"equipped grader: code execution + task files" + (f" + code library {lib_dir}" if judge_lib else ""))
+    basis_only = a.team_library == "code-basis"  # in a team, only the code-basis engineer holds the code library
+    if basis_only and not (a.team and a.model_library and lib):
+        sys.exit("--team-library code-basis gives the code library to the code-basis agent of a team: "
+                 "add --team, --model-library and --ref-lib (or CODE_REF_DIR)")
     task_dirs = sorted(d for pat in a.tasks for d in glob.glob(pat) if os.path.isfile(os.path.join(d, "task.json")))
     if not task_dirs:
         sys.exit("no tasks found")
@@ -693,7 +698,7 @@ def cmd_run(a):
         sys.exit("--team and --batch do not go together: the agents of a team answer one after another")
     if a.live and not a.team:
         sys.exit("--live shows the conversations of a team: add --team")
-    per_trial = team.call_count(a.team_agents, a.team_rounds, a.team_revisions) if a.team else 1
+    per_trial = team.call_count(a.team_agents, a.team_rounds, a.team_revisions, basis_only) if a.team else 1
     trials = len(task_dirs) * sum(ks.values())
     planned = trials * per_trial
     print(f"{len(task_dirs)} tasks; trials per task: " + ", ".join(f"{m} x{ks[m]}" for m in a.models)
@@ -805,20 +810,23 @@ def cmd_run(a):
         """One model answering one prompt: the dispatch every trial uses (and every agent of a --team trial).
         Returns (text, usage, trace, note)."""
         tag = f"{task['id']}__{model}__trial{trial + 1}" + (f"__{sfx}" if sfx else "")
+        # --team-library code-basis: of a team's agents only the code-basis engineer gets the library, with a look-up
+        # budget per post; what the library showed it goes back in the usage for the team's stamp check
+        holds = bool(a.model_library and lib) and (not basis_only or sfx == "team-" + team.CODE_BASIS_ID)
+        look = grader_tools.Lookups(lib, a.team_lookups if basis_only else None)
         if a.sandbox == "local" and task.get("code_execution") and not mock:
             # the same sandbox for every model: run_python in a local folder with the task files under their names
             files = [os.path.join(task["dir"], p) for p in task.get("files", [])]
             log = gemini._tracer(tag)
             # --model-library: the code library's text tools as well, the same for both families (no page
             # images, which a Gemini function response cannot carry)
-            libtools = [t for t in grader_tools.CLIENT_TOOLS if t["name"] != "code_ref_page_image"] \
-                if (a.model_library and lib) else []
+            libtools = [t for t in grader_tools.CLIENT_TOOLS if t["name"] != "code_ref_page_image"] if holds else []
             system = LOCAL_CODE_SYSTEM + (LIB_NOTE if libtools else "")
             with sandbox.Workspace(files, log=log) as ws:
                 def tool(name, args):
                     out = ws.tool(name, args)
                     if out is None and libtools:
-                        out = grader_tools._client_tool(name, args, lib)
+                        out = look(name, args)
                         if log:
                             log({"kind": "tool", "tool": name, "call": 0, "seconds": 0, "code": json.dumps(args),
                                  "result": str(out)[:4000]})
@@ -840,21 +848,23 @@ def cmd_run(a):
             note = f"ran code {runs} times" + (f", {len(looked)} library look-ups" if libtools else "") + ", local sandbox"
             if libtools:
                 usage["library_lookups"] = [t.get("input") for t in looked]
+                usage["library_seen"] = look.seen()
         elif gemini.is_gemini(model):
             # Gemini under test, via Vertex AI; same prompt and files, its own sandbox for code tasks
             code = bool(task.get("code_execution"))
             text, usage, mtrace = gemini.run(model, cx, system=CODE_SYSTEM if code else SYSTEM,
                                              code_execution=code, max_tokens=a.max_tokens, effort=a.effort, tag=tag)
             note = f"ran code {len(mtrace)} times" if code else ""
-        elif a.model_library and lib and not mock:
+        elif holds and not mock:
             # case study: the model under test can look up the code library itself
             mtools = ([grader_tools.CODE_EXEC] if task.get("code_execution") else []) + grader_tools.CLIENT_TOOLS
             text, usage, mtrace = grader_tools.run_equipped(
                 model, cx, lib, max_tokens=a.max_tokens, tools=mtools, max_turns=a.max_turns,
-                system=(CODE_SYSTEM if task.get("code_execution") else SYSTEM) + LIB_NOTE, effort=a.effort)
+                system=(CODE_SYSTEM if task.get("code_execution") else SYSTEM) + LIB_NOTE, effort=a.effort, executor=look)
             looked = [t for t in mtrace if str(t.get("tool", "")).startswith("code_ref")]
             note = f"{len(mtrace)} tool calls, {len(looked)} library look-ups"
             usage["library_lookups"] = [t.get("input") for t in looked]
+            usage["library_seen"] = look.seen()
         elif task.get("code_execution") and not mock:
             # the task needs computation: the model under test gets a Python sandbox
             text, usage, mtrace = grader_tools.run_equipped(
@@ -898,12 +908,16 @@ def cmd_run(a):
                 board.state(cname, "working")
                 text, usage, mtrace, note, channel, agents = team.run_team(
                     task, content, agent, max_agents=a.team_agents, rounds=a.team_rounds, parallel=a.team_parallel,
-                    on_event=lambda e: board.event(cname, e), revisions=a.team_revisions, wrap_up=over_budget)
+                    on_event=lambda e: board.event(cname, e), revisions=a.team_revisions, wrap_up=over_budget,
+                    basis_lookups=a.team_lookups if basis_only else None)
                 save_channel(cname, task, model, trial, agents, channel, note)
                 team_info = {"agents": [x["id"] for x in agents], "posts": len(channel),
                              "asks": sum(len(team.ASK_RE.findall(m["text"])) for m in channel),
                              "sent_back": sorted({m["from"] for m in channel if m["kind"] == "revision"}),
                              "channel": f"channels/{cname}.html"}
+                if basis_only:
+                    team_info["disputes"] = sum(len(team.DISPUTE_RE.findall(m["text"])) for m in channel)
+                    team_info["stamps"] = team.stamp_totals(channel)
             else:
                 text, usage, mtrace, note = solve(task, content, model, trial)
         except Exception as e:  # one failed trial must not stop the run
@@ -1026,7 +1040,8 @@ def cmd_run(a):
             "model_library": a.model_library, "effort": a.effort, "max_tokens": a.max_tokens, "with_refs": a.with_refs,
             "judge": judge_model, "judges": judges, "consensus": a.consensus, "ref_library": bool(lib),
             "sandbox": a.sandbox, "batch": bool(a.batch), "batch_ids": api.batch_ids(),
-            "team": {"agents": a.team_agents, "rounds": a.team_rounds, "revisions": a.team_revisions} if a.team else None,
+            "team": dict({"agents": a.team_agents, "rounds": a.team_rounds, "revisions": a.team_revisions},
+                         **({"library": "code-basis", "lookups": a.team_lookups} if basis_only else {})) if a.team else None,
             "tasks": [os.path.basename(d) for d in task_dirs], "budgets": budgets,
             "task_sha256": {t: task_fingerprint(tk) for t, tk in tasks_by_id.items()},
             "harness_version": HARNESS_VERSION, "started": started,
@@ -1139,6 +1154,8 @@ def write_report(path):
              + (f" · regraded from {meta['regraded_from']}" if meta.get("regraded_from") else "")
              + (f" · team review: up to {meta['team']['agents']} member agents, {meta['team']['rounds']} round(s) of "
                 f"questions, {meta['team'].get('revisions', 0)} cycle(s) of revisions, conversations in channels/"
+                + (f", code library held by the code-basis agent only ({meta['team']['lookups']} look-ups a post, "
+                   "its stamps checked)" if meta["team"].get("library") else "")
                 if meta.get("team") else ""), ""]
     adj = load_adjudications(path)
     final = apply_adjudications(rows, adj)
@@ -1553,6 +1570,14 @@ def main():
                    help="--team: times the checker may send wrong parts back to their agents before it writes the "
                         "answer (default 1; 0: the checker fixes them itself)")
     s.add_argument("--team-parallel", type=int, default=4, help="--team: agents of one trial working at the same time")
+    s.add_argument("--team-library", choices=["all", "code-basis"], default="all",
+                   help="--team with --model-library: who holds the code library. all: every agent (default). "
+                        "code-basis: only the code-basis engineer, who stamps each statement about the code as "
+                        "LOOKED-UP, FROM-MEMORY or NOT-FOUND; the harness checks the stamps against the pages it "
+                        "opened, and the others ask it or write DISPUTE @code-basis")
+    s.add_argument("--team-lookups", type=int, default=16,
+                   help="--team-library code-basis: library look-ups the code-basis engineer may make in one post "
+                        "(default 16), so it writes its post before its tool turns run out")
     s.add_argument("--live", action="store_true",
                    help="--team: open a page in the browser that shows the agents' conversations as they happen")
     s.add_argument("--live-port", type=int, default=8765, help="--live: port on this computer (127.0.0.1) for the page")

@@ -22,6 +22,14 @@ Instead of one model answering the task, the same model works as a team, the way
 
 Every agent sees the same task files, so the files are written to the prompt cache once and read from it by every
 later call. The whole conversation is saved as JSON and as a chat-style HTML page (see render_html).
+
+With --model-library --team-library code-basis, the code-basis engineer is the only agent that holds the code library.
+It ends every statement about the code with a stamp: [LOOKED-UP: source p.N], [FROM-MEMORY] or [NOT-FOUND]. The harness
+checks each stamp against the pages that agent opened in the same call and rewrites the ones it cannot confirm as
+[UNCONFIRMED ...] (check_stamps), so the others can tell the code text from a recollection. They are told not to give
+up a finding to a recollection but to write "DISPUTE @code-basis: ...", which is routed like a question; a question or
+dispute still open to the code basis after the rounds gets one more look-up post. Without the option none of this
+applies: the prompts and the routing are the ones above.
 """
 import html
 import json
@@ -93,16 +101,144 @@ Recheck your part with numbers, doing the arithmetic in code. Post your correcte
 earlier ones. Say what changed and why. Where you still hold an earlier finding, keep it and show the numbers that
 support it. Do not ask other agents now; state any assumption you make about another part. Under 600 words."""
 
+# --team-library code-basis: the code-basis engineer alone holds the code library and stamps what it says about the code
+BASIS_LIBRARY = """
+You are the only one on the team with the code library (the code_ref tools). The others cannot read the code text: they
+rely on your posts, so they must be able to tell what you read from what you remember. You have {n} look-ups for this
+post: spend them on the clauses the review turns on, in the edition that governs. A search result is only a pointer:
+open the page (code_ref_page) before you rely on it.
+End every statement about what a code or standard says (an edition, a clause number, a requirement, a factor, a limit)
+with one stamp:
+[LOOKED-UP: source p.N] you opened that PDF page of that source in this post and it says so. Give the source id and the
+page as the tools give them. Write [LOOKED-UP: editions] for the adoption table and the amendments.
+[FROM-MEMORY] you did not open it in this post.
+[NOT-FOUND] you searched the library in this post and it is not there.
+The harness checks every stamp against the pages you opened in this post and marks the ones it cannot confirm. A
+statement without a stamp counts as from memory. Do not answer from memory what a look-up can settle: when the question
+is whether a requirement or a factor exists, open the clause in the governing edition, then answer and quote the few
+words that decide it (under 25 words)."""
+
+STAMP_READ = """
+Only @code-basis can read the code text. Its statements about the code carry stamps that the harness has checked against
+the pages it opened: [LOOKED-UP: source p.N] was read in the code library in that post. [FROM-MEMORY], [UNCONFIRMED ...]
+or no stamp is a recollection: an opinion, not the code."""
+
+STAMP_ACT = """
+Your own clause numbers and code requirements are recollections too: mark them [FROM-MEMORY].
+Do not withdraw or weaken a finding because of a statement that is not LOOKED-UP. Keep your numbers and write a line
+DISPUTE @code-basis: the clause it must open and the question that decides
+To have a clause read for you, write a line: ASK @code-basis: your question"""
+
+CHECKER_STAMPS_SEND_BACK = """
+A finding that an agent withdrew or weakened because of a recollection is not settled, and neither is a DISPUTE that got
+no LOOKED-UP answer. Send it to the code basis before you write the answer:
+REVISE @code-basis: the clause to open and the question that decides"""
+
+CHECKER_STAMPS_FINAL = """
+A finding that an agent withdrew or weakened because of a recollection is not settled, and neither is a DISPUTE that got
+no LOOKED-UP answer. Where the clause was never opened, keep the finding its agent computed and say in the answer that
+the clause was not verified against the code text."""
+
 ASK_RE = re.compile(r"^\s*\**ASK\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
 REVISE_RE = re.compile(r"^\s*\**REVISE\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
+DISPUTE_RE = re.compile(r"^\s*\**DISPUTE\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
+STAMP_RE = re.compile(r"\[\s*(LOOKED[- ]UP|FROM[- ]MEMORY|NOT[- ]FOUND)\b\s*:?\s*([^\]\n]*)\]", re.I)
+PAGE_RE = re.compile(r"(?:^|[\s,;(])p(?:age|p)?\.?\s*(\d+)(?:\s*[-\u2013]\s*(\d+))?", re.I)
 MSG_CAP = 8000  # characters of one post shown to the other agents (the full post is saved)
 
 
-def call_count(max_agents, rounds, revisions=1):
+def call_count(max_agents, rounds, revisions=1, basis_library=False):
     """Model calls in one team trial at most: code basis, lead, the members, then per round of questions and per cycle
     of revisions one call for each agent that can be asked (the members and the code basis), and the checker once per
-    cycle plus once for the answer. Most trials use fewer: only the agents that are asked or sent back are called."""
-    return 3 + max_agents + (rounds + revisions) * (max_agents + 1) + revisions
+    cycle plus once for the answer. Most trials use fewer: only the agents that are asked or sent back are called.
+    basis_library: one more, the code basis's look-up post for what is still open to it after the rounds."""
+    return 3 + max_agents + (rounds + revisions) * (max_agents + 1) + revisions + (1 if basis_library else 0)
+
+
+def _lines_to(text):
+    """(agent, text) for every ASK and DISPUTE line of a post: both go to the agent they name."""
+    return ASK_RE.findall(text) + [(t, "DISPUTE: " + q) for t, q in DISPUTE_RE.findall(text)]
+
+
+def _key(source):
+    return re.sub(r"[^a-z0-9]+", "", str(source).lower())
+
+
+def check_stamps(text, seen, budget=None):
+    """Check the code-basis engineer's stamps against what the library showed it in the same call.
+
+    seen is grader_tools.Lookups.seen(): {"calls", "searches", "pages": [{"source", "page", "how"}]}. A LOOKED-UP stamp
+    stands when every page it names was opened in this call (how "page"), or, for "editions", when the adoption table
+    was read. One that names a page seen only as a search excerpt, or not seen at all, is rewritten in the post as
+    [UNCONFIRMED ...]; so is a NOT-FOUND in a post that made no search. Returns (text with a line from the harness
+    added, report): the report counts the stamps and is saved with the post."""
+    seen = seen or {}
+    opened, excerpt, editions = set(), set(), False
+    for p in seen.get("pages") or []:
+        if p["how"] == "editions":
+            editions = True
+        else:
+            (opened if p["how"] == "page" else excerpt).add((_key(p["source"]), p["page"]))
+
+    def has(pool, src, page):
+        return any(pg == page and (s == src or (min(len(s), len(src)) >= 4 and (s in src or src in s))) for s, pg in pool)
+    rep = {"looked_up": [], "unconfirmed": [], "from_memory": 0, "not_found": 0,
+           "lookups": seen.get("calls", 0), "budget": budget}
+
+    def one(m):
+        kind, body = re.sub(r"[ -]", "-", m.group(1).upper()), m.group(2).strip()
+        if kind == "FROM-MEMORY":
+            rep["from_memory"] += 1
+        elif kind == "NOT-FOUND":
+            if seen.get("searches"):
+                rep["not_found"] += 1
+            else:
+                rep["unconfirmed"].append("NOT-FOUND " + body)
+                return f"[UNCONFIRMED: NOT-FOUND {body}".rstrip() + ": no search was made in this post]"
+        else:
+            pm = PAGE_RE.search(body)
+            pages = [int(a) + i for a, b in PAGE_RE.findall(body) for i in range(max(0, min(int(b or a) - int(a), 9)) + 1)]
+            src = _key(body[:pm.start()] if pm else body)
+            if src.startswith("editions") and not pages:
+                why = "" if editions else "the editions table was not read in this post"
+            elif not pages:
+                why = "it names no page"
+            elif all(has(opened, src, pg) for pg in pages):
+                why = ""
+            elif all(has(opened | excerpt, src, pg) for pg in pages):
+                why = "seen only as a search excerpt, the page was not opened"
+            else:
+                why = "not opened in this post"
+            if why:
+                rep["unconfirmed"].append(body)
+                return f"[UNCONFIRMED: {body}: {why}]"
+            rep["looked_up"].append(body)
+        return m.group(0)
+    text = STAMP_RE.sub(one, text)
+    n_un = len(rep["unconfirmed"])
+    stamped = len(rep["looked_up"]) + n_un + rep["from_memory"] + rep["not_found"]
+    rep["unstamped"] = not stamped
+    line = (f"{len(rep['looked_up'])} LOOKED-UP confirmed against the pages opened in this post; "
+            + (f"{n_un} could not be confirmed and {'is' if n_un == 1 else 'are'} marked UNCONFIRMED; " if n_un else "")
+            + f"{rep['from_memory']} FROM-MEMORY; {rep['not_found']} NOT-FOUND."
+            if stamped else "no stamps, so every statement about the code in this post counts as from memory.")
+    line += f" Look-ups used: {rep['lookups']}" + (f" of {budget}." if budget else ".")
+    return text.rstrip() + "\n\n[harness] Stamp check: " + line, rep
+
+
+def stamp_totals(channel):
+    """The stamp checks of a trial's code-basis posts, added up for the result row."""
+    tot = {"posts": 0, "looked_up": 0, "unconfirmed": 0, "from_memory": 0, "not_found": 0, "unstamped_posts": 0, "lookups": 0}
+    for m in channel:
+        rep = m.get("stamps")
+        if rep:
+            tot["posts"] += 1
+            tot["looked_up"] += len(rep["looked_up"])
+            tot["unconfirmed"] += len(rep["unconfirmed"])
+            tot["unstamped_posts"] += bool(rep["unstamped"])
+            for k in ("from_memory", "not_found", "lookups"):
+                tot[k] += rep[k]
+    return tot
 
 
 def _parse_plan(text, max_agents):
@@ -148,7 +284,8 @@ def render_channel(channel, cap=MSG_CAP):
     return "<channel>\n" + "\n\n".join(out) + "\n</channel>"
 
 
-def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=None, revisions=1, wrap_up=None):
+def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=None, revisions=1, wrap_up=None,
+             basis_lookups=None):
     """solve(content, tag_suffix) -> (text, usage, trace, note) runs one agent: the same model, tools and sandbox as a
     solo trial. Returns (final_text, usage, trace, note, channel, agents).
 
@@ -158,10 +295,15 @@ def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=
 
     wrap_up(), if given, is asked before each optional step (a round of questions, a send-back check, a round of
     revisions); when it says True (the budget is reached) the team skips the rest and the checker writes the answer
-    from what is in the channel. If the trial fails anyway, the exception carries the posts so far (.team_channel)."""
+    from what is in the channel. If the trial fails anyway, the exception carries the posts so far (.team_channel).
+
+    basis_lookups, if given, says that solve gives the code library to the code-basis engineer alone, with that many
+    look-ups per post, and returns what the library showed it as usage["library_seen"]. The team then works by the
+    stamp rules in the module docstring."""
     channel, agents = [], []
     try:
-        return _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel, agents)
+        return _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel,
+                         agents, basis_lookups)
     except Exception as e:
         try:
             e.team_channel, e.team_agents = list(channel), list(agents)
@@ -170,7 +312,8 @@ def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=
         raise
 
 
-def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel, agents):
+def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel, agents,
+              basis_lookups):
     files, request, post = _split(task, content)
     files = [dict(b) for b in files]
     for b in reversed(files):  # one cache point after the files: every agent reads them from the cache
@@ -198,7 +341,7 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         if u and u.get("stop_reason"):
             usage["stop_reason"] = u["stop_reason"]
 
-    def ask(role_text, who, kind, final=False):
+    def call(role_text, who, kind, final=False):
         req = request if final else bare
         with lock:
             seen = render_channel(channel)
@@ -213,19 +356,36 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
             calls[0] += 1
             add_usage(u)
             trace.extend(dict(t, agent=who) for t in (tr or []))
-        return text or ""
+        return text or "", u or {}
 
-    def say(rnd, who, text, kind, to=None):
-        if to is None:  # a post is addressed to the agents its ASK lines name
-            to = sorted({t.lower() for t, _ in ASK_RE.findall(text) if t.lower() in ids and t.lower() != who})
+    def ask(role_text, who, kind, final=False):
+        return call(role_text, who, kind, final)[0]
+
+    stamped = basis_lookups is not None  # the code basis alone holds the library: its stamps are checked
+    read, act = (STAMP_READ, STAMP_READ + STAMP_ACT) if stamped else ("", "")
+    lines_to = _lines_to if stamped else ASK_RE.findall
+
+    def say(rnd, who, text, kind, to=None, stamps=None):
+        if to is None:  # a post is addressed to the agents its ASK lines name (with stamps, its DISPUTE lines too)
+            to = sorted({t.lower() for t, _ in lines_to(text) if t.lower() in ids and t.lower() != who})
         with lock:
             msg = {"n": len(channel) + 1, "round": rnd, "from": who, "to": to, "kind": kind, "text": text.strip()}
+            if stamps:
+                msg["stamps"] = stamps
             channel.append(msg)
         emit({"type": "post", "msg": dict(msg)})
         return msg
 
+    def basis_says(rnd, role_text, kind, to=None):
+        """A post by the code-basis engineer; with the library, its stamps are checked before anyone reads it."""
+        if not stamped:
+            return say(rnd, CODE_BASIS_ID, ask(role_text, CODE_BASIS_ID, kind), kind, to)
+        text, u = call(role_text + BASIS_LIBRARY.format(n=basis_lookups), CODE_BASIS_ID, kind)
+        text, report = check_stamps(text, u.get("library_seen"), basis_lookups)
+        return say(rnd, CODE_BASIS_ID, text, kind, to, stamps=report)
+
     # 1. code basis, 2. plan
-    say(0, CODE_BASIS_ID, ask(CODE_BASIS_ROLE, CODE_BASIS_ID, "basis"), "basis")
+    basis_says(0, CODE_BASIS_ROLE, "basis")
     plan_text = ask(LEAD_ROLE.format(n=max_agents), LEAD_ID, "plan")
     parsed, cross = _parse_plan(plan_text, max_agents)
     agents.extend(parsed)
@@ -238,7 +398,7 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
     def questions_in(msgs):
         qs = {}
         for m in msgs:
-            for target, q in ASK_RE.findall(m["text"]):
+            for target, q in lines_to(m["text"]):
                 target = target.lower()
                 if target in ids and target != m["from"]:
                     qs.setdefault(target, []).append((m["from"], q.strip()))
@@ -258,34 +418,42 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
 
     # 3. members, in parallel; each post goes up as soon as its agent is done
     def member(a):
-        text = ask(MEMBER_ROLE.format(id=a["id"], member=a["member"], scope=a["scope"], roster=roster), a["id"], "findings")
+        text = ask(MEMBER_ROLE.format(id=a["id"], member=a["member"], scope=a["scope"], roster=roster) + act,
+                   a["id"], "findings")
         return say(1, a["id"], text, "findings")
     with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(agents)))) as pool:
         new = list(pool.map(member, agents))
 
     # 4. answer rounds: questions go to the agent they name
     role_of = {a["id"]: a for a in agents}
+
+    def answer(t, qs, rnd):
+        role = ANSWER_ROLE.format(id=t, questions="\n".join(f"- from @{frm}: {q}" for frm, q in qs[t]))
+        to = sorted({frm for frm, _ in qs[t]})
+        if t == CODE_BASIS_ID:
+            return basis_says(rnd, role + "\nYou are the code-basis engineer: answer from the documents and the adopted "
+                              "code.", "answer", to)
+        return say(rnd, t, ask(role + f"\nYour part: {role_of[t]['member']}." + act, t, "answer"), "answer", to)
     for r in range(rounds):
         qs = questions_in(new)
         if not qs or out_of_budget():
             break
-
-        def answer(t, r=r, qs=qs):
-            qtext = "\n".join(f"- from @{frm}: {q}" for frm, q in qs[t])
-            text = ask(ANSWER_ROLE.format(id=t, questions=qtext) + (
-                "\nYou are the code-basis engineer: answer from the documents and the adopted code." if t == CODE_BASIS_ID
-                else f"\nYour part: {role_of[t]['member']}."), t, "answer")
-            return say(2 + r, t, text, "answer", to=sorted({frm for frm, _ in qs[t]}))
         targets = sorted(qs)
         with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(targets)))) as pool:
-            new = list(pool.map(answer, targets))
+            new = list(pool.map(lambda t: answer(t, qs, 2 + r), targets))
+    # a question or a DISPUTE still open to the code basis gets one more look-up post, so that nobody is left with a
+    # recollection where the code text was in reach
+    still_open = questions_in(new) if stamped else {}
+    if CODE_BASIS_ID in still_open and not out_of_budget():
+        answer(CODE_BASIS_ID, still_open, next_round())
 
     # 5. the checker sends wrong parts back to their owners, then writes the answer that is graded
     final = None
     for cycle in range(revisions):
         if out_of_budget():
             break
-        text = ask(CHECKER_ROLE.format(then=CHECKER_SEND_BACK.format(roster=roster)), CHECKER_ID, "check", final=True)
+        text = ask(CHECKER_ROLE.format(then=CHECKER_SEND_BACK.format(roster=roster))
+                   + (read + CHECKER_STAMPS_SEND_BACK if stamped else ""), CHECKER_ID, "check", final=True)
         fixes = {}
         for target, fix in REVISE_RE.findall(text):
             if target.lower() in ids:
@@ -301,17 +469,20 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         rnd = next_round()
 
         def revise(t, rnd=rnd, fixes=fixes):
-            part = "the code basis" if t == CODE_BASIS_ID else role_of[t]["member"]
-            out = ask(REVISION_ROLE.format(id=t, fixes="\n".join("- " + x for x in fixes[t])) + f"\nYour part: {part}.",
-                      t, "revision")
+            role = REVISION_ROLE.format(id=t, fixes="\n".join("- " + x for x in fixes[t]))
+            if t == CODE_BASIS_ID:
+                return basis_says(rnd, role + "\nYour part: the code basis.", "revision", to=[CHECKER_ID])
+            out = ask(role + f"\nYour part: {role_of[t]['member']}." + read, t, "revision")
             return say(rnd, t, out, "revision", to=[CHECKER_ID])
         with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(fixes)))) as pool:
             list(pool.map(revise, sorted(fixes)))
     if final is None:
-        final = ask(CHECKER_ROLE.format(then=CHECKER_FINAL), CHECKER_ID, "final", final=True)
+        final = ask(CHECKER_ROLE.format(then=CHECKER_FINAL) + (read + CHECKER_STAMPS_FINAL if stamped else ""),
+                    CHECKER_ID, "final", final=True)
     say(next_round(), CHECKER_ID, final, "final")
     sent_back = sum(1 for m in channel if m["kind"] == "revision")
     note = (f"team of {len(agents)} agents + code basis + checker, {len(channel)} posts, {calls[0]} model calls"
+            + (", code library on the code basis only" if stamped else "")
             + (f", {sent_back} part(s) sent back and revised" if sent_back else "")
             + (", stopped early at the budget" if stopped else ""))
     return final, usage, trace, note, channel, agents
@@ -329,7 +500,9 @@ def _initials(who):
 
 def _fmt(text):
     t = html.escape(text)
-    t = re.sub(r"^(\s*\**(?:ASK|REVISE)\**\s+@[A-Za-z0-9_\-]+.*)$", r'<span class="ask">\1</span>', t, flags=re.M)
+    t = re.sub(r"^(\s*\**(?:ASK|REVISE|DISPUTE)\**\s+@[A-Za-z0-9_\-]+.*)$", r'<span class="ask">\1</span>', t, flags=re.M)
+    t = re.sub(r"(\[(?:LOOKED-UP|NOT-FOUND)[^\]\n]*\])", r'<span class="st read">\1</span>', t)
+    t = re.sub(r"(\[(?:FROM-MEMORY|UNCONFIRMED)[^\]\n]*\])", r'<span class="st recall">\1</span>', t)
     t = re.sub(r"(@[A-Za-z0-9_\-]+)", r'<span class="at">\1</span>', t)
     return t
 
@@ -377,6 +550,7 @@ main > h2 {{ margin:0 0 4px; font-size:18px }} main > p {{ margin:0 0 18px; colo
 .meta {{ color:var(--muted); font-size:12px }}
 pre {{ white-space:pre-wrap; word-wrap:break-word; margin:6px 0 0; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace }}
 .ask {{ background:var(--ask); color:var(--askink); border-radius:4px; padding:0 3px }} .at {{ color:var(--at); font-weight:600 }}
+.st {{ border-radius:4px; padding:0 3px; font-weight:600 }} .read {{ background:var(--final) }} .recall {{ background:var(--ask); color:var(--askink) }}
 @media (max-width:700px) {{ .wrap {{ display:block }} aside {{ width:auto }} }}
 </style></head><body><div class="wrap">
 <aside><h1>#review</h1><p>{html.escape(title)}</p><ul>{members}</ul></aside>

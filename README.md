@@ -140,8 +140,8 @@ at it. The page is served from this computer only (127.0.0.1). `python3 -m harne
 page for a run going on in another terminal, or one that has finished.
 
 A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + revisions model calls (18 with the
-defaults; fewer when few agents are asked or sent back), so check the estimate first and
-raise `--max-calls` to match:
+defaults, one more with `--team-library code-basis`; fewer when few agents are asked or sent back), so check the
+estimate first and raise `--max-calls` to match:
 
 ```
 python3 -m harness.run run --models claude-sonnet-5-5:1 --team --sandbox local --tasks "/path/to/tasks/*" --dry-run
@@ -150,6 +150,36 @@ python3 -m harness.run run --models claude-sonnet-5-5:1 --team --sandbox local -
 `--team` does not combine with `--batch`. A worked example on a public task, with the narrated recording
 ([YouTube](https://www.youtube.com/watch?v=RV5GsyJo4Ys)), the whole conversation and how it compares with a single
 model: [docs/team-review](docs/team-review/).
+
+#### The code library on the code basis alone (`--team-library code-basis`)
+
+In that worked example the code-basis agent answered a question about a displacement factor from memory, the member
+that had computed the governing case withdrew it, and the checker followed. With `--model-library` every agent of a
+team gets the code library. `--team-library code-basis` gives it to the code-basis engineer alone, the way one
+engineer in an office holds the licensed copy, and makes what that agent says about the code checkable:
+
+- **Stamps.** The code-basis engineer ends every statement about a code or standard with `[LOOKED-UP: source p.N]`
+  (it opened that page in this post), `[FROM-MEMORY]` or `[NOT-FOUND]`.
+- **The harness checks them.** Each stamp is compared with the pages the agent opened in the same call. One that
+  cannot be confirmed (a page not opened, or seen only as a search excerpt) is rewritten in the post as
+  `[UNCONFIRMED ...]`, and a post without stamps is marked as recollection. A line from the harness under each post
+  gives the counts.
+- **A recollection does not settle a finding.** The other agents are told that only a `LOOKED-UP` statement is the code
+  text. They keep their numbers and write `DISPUTE @code-basis: ...`, which is routed like a question; one still open
+  after the rounds gets one more look-up post. The checker sends an unsettled clause back to the code basis
+  (`REVISE @code-basis: ...`) before it writes the answer.
+- **A look-up budget.** The code-basis engineer has `--team-lookups` look-ups per post (default 16). Past that the
+  library answers that the budget is reached, so the agent writes its post before its tool turns run out.
+
+```
+python3 -m harness.run run --models claude-sonnet-5-5:1 --team --sandbox local --model-library \
+  --team-library code-basis --ref-lib ~/path/to/code-ref-mcp --tasks "tasks/m1-t2-skybridge-sliding-bearing" --dry-run
+```
+
+Each result row then counts the stamps and the disputes (`team.stamps`, `team.disputes`), and each code-basis post in
+`channels/*.json` carries its own check. The posts can quote a few words of the standards the agent read, so read a
+channel page before you publish it. This option is tested offline only (`TeamLibrary` in `tests/test_harness.py`): no
+paid run has been made with it yet.
 
 ### Compare runs
 

@@ -90,6 +90,38 @@ def _client_tool(name, args, lib):
         return f"error: {type(e).__name__}: {e}"
 
 
+class Lookups:
+    """The code library for one agent's call: runs the code_ref tools and keeps what the agent was shown, so that the
+    team's stamp check (harness/team.py) can tell a page it opened from one it only names. With a budget, look-ups
+    past it get no answer, so the agent goes on to write its post instead of using up its tool turns."""
+
+    def __init__(self, lib, budget=None):
+        self.lib, self.budget = lib, budget
+        self.calls = self.searches = 0
+        self.pages = []  # {"source", "page", "how"}: how is "page" (opened), "search" (an excerpt) or "editions"
+
+    def __call__(self, name, args):
+        self.calls += 1
+        if self.budget and self.calls > self.budget:
+            return (f"error: look-up budget reached ({self.budget} in one post). Write your post now from what you have "
+                    "read, and stamp what you did not read as FROM-MEMORY or NOT-FOUND.")
+        out = _client_tool(name, args, self.lib)
+        failed = isinstance(out, str) and out.startswith("error:")
+        if name == "code_ref_editions" and not failed:
+            self.pages.append({"source": "editions", "page": None, "how": "editions"})
+        elif name in ("code_ref_page", "code_ref_page_image") and not failed:
+            self.pages.append({"source": str(args.get("source")), "page": int(str(args.get("pdf_page")).strip()),
+                               "how": "page"})
+        elif name == "code_ref_search":
+            self.searches += 1
+            if isinstance(out, str) and out.startswith("["):
+                self.pages += [{"source": h["source"], "page": h["pdf_page"], "how": "search"} for h in json.loads(out)]
+        return out
+
+    def seen(self):
+        return {"calls": self.calls, "searches": self.searches, "pages": list(self.pages)}
+
+
 def run_equipped(model, content, lib, max_tokens=64000, max_turns=25, tools=None, system=None, effort=None,
                  executor=None):
     """Run a conversation with tools until the model ends its turn. Returns (final_text, usage, trace).

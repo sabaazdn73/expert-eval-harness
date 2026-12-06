@@ -158,6 +158,7 @@ main { flex:1; min-width:0; display:flex; flex-direction:column; min-height:0 }
 .meta { color:var(--muted); font-size:12px }
 pre { white-space:pre-wrap; word-wrap:break-word; margin:6px 0 0; font:13px/1.5 ui-monospace, Menlo, Consolas, monospace }
 .ask { background:var(--ask); color:var(--askink); border-radius:4px; padding:0 3px } .at { color:var(--at); font-weight:600 }
+.st { border-radius:4px; padding:0 3px; font-weight:600 } .read { background:var(--final) } .recall { background:var(--ask); color:var(--askink) }
 .empty { color:var(--muted); padding:30px 0; text-align:center }
 #typing { padding:6px 22px 14px; min-height:34px; color:var(--muted); font-size:13px }
 #typing div { display:flex; gap:8px; align-items:center; padding:2px 0 }
@@ -182,7 +183,9 @@ let data = null, sel = null, shown = {key: null, n: 0}, seen = {}, lost = false,
 
 function esc(s) { return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 function fmt(t) {
-  t = esc(t).replace(/^(\s*\**(?:ASK|REVISE)\**\s+@[A-Za-z0-9_\-]+.*)$/gm, '<span class="ask">$1</span>');
+  t = esc(t).replace(/^(\s*\**(?:ASK|REVISE|DISPUTE)\**\s+@[A-Za-z0-9_\-]+.*)$/gm, '<span class="ask">$1</span>');
+  t = t.replace(/(\[(?:LOOKED-UP|NOT-FOUND)[^\]\n]*\])/g, '<span class="st read">$1</span>');
+  t = t.replace(/(\[(?:FROM-MEMORY|UNCONFIRMED)[^\]\n]*\])/g, '<span class="st recall">$1</span>');
   return t.replace(/(@[A-Za-z0-9_\-]+)/g, '<span class="at">$1</span>');
 }
 function initials(w) { const p = w.split(/[-_]/).filter(Boolean); return (p.slice(0, 2).map(x => x[0]).join("") || w.slice(0, 2)).toUpperCase(); }

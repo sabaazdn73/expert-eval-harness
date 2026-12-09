@@ -10,7 +10,7 @@ Module 1 followed where load goes. This module asks how big each load is and how
 
 **The running example.** A four-storey office building, 36 × 27 m in plan on a 9 m grid (20 columns), storeys of 3.75 m, roof at 15 m, a special reinforced concrete moment frame. Its floor is the Module 1 framing (200 mm slab, beams every 3 m, girders on the grid). Section 2.25 returns to the Module 1 parking floor.
 
-**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness). Results will be added with the model version and date. Until then, nothing here claims how often a model fails.
+**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness). Nothing here claims how often a model fails.
 
 ## Contents
 
@@ -678,42 +678,42 @@ Each check is to be computed by a Python tool the agent calls, not recalled from
 | Concurrency | Forces read per combination | Envelope corner used as a design point |
 | Load model audit | Case totals against hand estimates | Outside ±5 to 10%; ratios near 20.9 or 0.048; unused cases |
 
-## Traps to test (not yet measured)
+## Traps to test
 
-| Section | Trap | Status |
-|---|---|---|
-| 2.1 | Plain concrete unit weight and no screed | Not yet tested |
-| 2.2 | Heavy wall spread as a uniform load; partitions reduced | Not yet tested |
-| 2.3 | Uplift checked with the saturated green roof | Not yet tested |
-| 2.4 | Office load used in corridors and lobbies | Not yet tested |
-| 2.5 | Partitions reduced with the live load; below the 0.40 floor | Not yet tested |
-| 2.6 | Office reduction formula used for a garage column | Not yet tested |
-| 2.7 | Middle span designed from the all-spans case | Not yet tested |
-| 2.8 | Floor live load reduction used on a roof | Not yet tested |
-| 2.9 | ASCE 7-16 importance factor on ASCE 7-22 snow; pm missed | Not yet tested |
-| 2.10 | ASCE 7-16 drift equation or SI inputs in the ft-psf equation | Not yet tested |
-| 2.11 | Roof designed for roof live load when rain is higher | Not yet tested |
-| 2.12 | Load factor 1.6 on ASCE 7-22 wind | Not yet tested |
-| 2.13 | qz used on the leeward wall | Not yet tested |
-| 2.14 | Building with large openings treated as enclosed | Not yet tested |
-| 2.15 | EN design spectrum compared with the ASCE design spectrum before R | Not yet tested |
-| 2.16 | Full office live load in the seismic weight | Not yet tested |
-| 2.17 | Computed period above Cu Ta | Not yet tested |
-| 2.18 | Ev left out of combination 7 | Not yet tested |
-| 2.19 | Active pressure on a propped wall; water left out | Not yet tested |
-| 2.20 | Restraint ignored in a long frame | Not yet tested |
-| 2.21 | ASCE 7-16 crane impact rule | Not yet tested |
-| 2.22 | 1.6S and 0.5S with ASCE 7-22 | Not yet tested |
-| 2.23 | ψ0 on the leading action in 6.10; αn with ψ0 | Not yet tested |
-| 2.24 | Resisting dead load factored up | Not yet tested |
-| 2.25 | 0.5L in a garage | Not yet tested |
-| 2.26 | ULS load used for deflection | Not yet tested |
-| 2.27 | Envelope corner used as a design point | Not yet tested |
-| 2.28 | Member checks on a model whose totals are wrong | Not yet tested |
+| Section | Trap |
+|---|---|
+| 2.1 | Plain concrete unit weight and no screed |
+| 2.2 | Heavy wall spread as a uniform load; partitions reduced |
+| 2.3 | Uplift checked with the saturated green roof |
+| 2.4 | Office load used in corridors and lobbies |
+| 2.5 | Partitions reduced with the live load; below the 0.40 floor |
+| 2.6 | Office reduction formula used for a garage column |
+| 2.7 | Middle span designed from the all-spans case |
+| 2.8 | Floor live load reduction used on a roof |
+| 2.9 | ASCE 7-16 importance factor on ASCE 7-22 snow; pm missed |
+| 2.10 | ASCE 7-16 drift equation or SI inputs in the ft-psf equation |
+| 2.11 | Roof designed for roof live load when rain is higher |
+| 2.12 | Load factor 1.6 on ASCE 7-22 wind |
+| 2.13 | qz used on the leeward wall |
+| 2.14 | Building with large openings treated as enclosed |
+| 2.15 | EN design spectrum compared with the ASCE design spectrum before R |
+| 2.16 | Full office live load in the seismic weight |
+| 2.17 | Computed period above Cu Ta |
+| 2.18 | Ev left out of combination 7 |
+| 2.19 | Active pressure on a propped wall; water left out |
+| 2.20 | Restraint ignored in a long frame |
+| 2.21 | ASCE 7-16 crane impact rule |
+| 2.22 | 1.6S and 0.5S with ASCE 7-22 |
+| 2.23 | ψ0 on the leading action in 6.10; αn with ψ0 |
+| 2.24 | Resisting dead load factored up |
+| 2.25 | 0.5L in a garage |
+| 2.26 | ULS load used for deflection |
+| 2.27 | Envelope corner used as a design point |
+| 2.28 | Member checks on a model whose totals are wrong |
 
 ## Answer keys and rubrics
 
-Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes, in the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness): `str-ld-llr-column` (2.5), `str-ld-garage-column` (2.6), `str-ld-pattern-3span` (2.7), `str-ld-snow-drift` (2.10), `str-ld-elf-base-shear` (2.16, 2.17), `str-ld-asce-combos` (2.22), `str-ld-en-610` (2.23) and `str-ld-garage-seismic` (2.25). They will be run on Claude Haiku, Sonnet and Opus and on Gemini models, and the results added to the table above.
+Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes, in the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness): `str-ld-llr-column` (2.5), `str-ld-garage-column` (2.6), `str-ld-pattern-3span` (2.7), `str-ld-snow-drift` (2.10), `str-ld-elf-base-shear` (2.16, 2.17), `str-ld-asce-combos` (2.22), `str-ld-en-610` (2.23) and `str-ld-garage-seismic` (2.25).
 
 ## References to check in the edition in force
 

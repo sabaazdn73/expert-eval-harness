@@ -1,8 +1,10 @@
 # Expert Eval Harness
 
-> A small Python harness (standard library only, Python 3.10+) for evaluating language models on expert-written tasks with answer keys. It runs Claude and Gemini models on the same tasks in the same sandbox, several trials each, grades every answer item by item against the key with two graders from different model families and expert adjudication, tests each key on reference, lure and boundary answers before paid runs, and reports pass rate with Wilson intervals, pass@k and pass^k. Most tasks are structural engineering checks and reviews (US codes and Eurocodes); four are finance tasks. By Saba Azadegan, independent researcher and developer in Lisbon. MIT licence, v0.4.
+> A Python harness (standard library only, Python 3.10+) for evaluating language models on expert-written tasks with answer keys. It runs Claude and Gemini models on the same tasks in the same sandbox, several trials each, grades every answer item by item against the key with two graders from different model families and expert adjudication, tests each key on reference, lure and boundary answers before paid runs, and reports pass rate with Wilson intervals, pass@k and pass^k. Most tasks are structural engineering checks and reviews (US codes and Eurocodes); four are finance tasks. By Saba Azadegan, independent researcher and developer in Lisbon. MIT licence, v0.4.
 
 This file sums up the repository in plain text for AI agents. The README has the same content with tables and figures. Facts are as of December 2026.
+
+Listed in awesome-ai-agents under Evaluation Frameworks: https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md
 
 ## Main results (micro1 Eval Hackathon, November 2026)
 
@@ -27,9 +29,9 @@ This file sums up the repository in plain text for AI agents. The README has the
 - [Results](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md) and [the numbers as JSON](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results/hackathon_summary.json); which model passed which task, trial by trial, in the section "Pass or fail by task and model"
 - [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/): the 42 trials as one interactive page (source in docs/gauntlet), each stamped approved, rejected or no answer, with the code book closed or open. Every stamp of both runs as one still image: docs/gauntlet/stamps-light.png (and stamps-dark.png), shown under the results tables in the README and docs/results.md
 - [Task cards](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/hackathon-tasks.md): the six hackathon tasks; five stay unpublished, m1-t2 is public
-- [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation ([in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html)), the grade and a narrated video; [versions.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/team-review/versions.md) sets out three versions on the same task: agents only (run, fail), the code library on the code-basis agent alone, and the engineer of record in the channel (both ready, not run yet)
+- [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation ([in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html)), the grade and a narrated video; [versions.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/team-review/versions.md) sets out three versions on the same task: agents only (run, fail), the code library on the code-basis agent alone, and the engineer of record in the channel (both ready to run)
 - [Edge models pilot](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/edge-models-pilot/README.md): LFM2.5-24B-A2B 10 of 16 items, LFM3-1.7B 4 of 16 on six notebook tasks (Liquid Playground, one answer each); both stated a live load reduction rule that is not in ASCE 7-22
-- [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; modules 1 to 3 written (82 sections, 85 figures, 24 tasks), every number computed in a script; modules 4 to 9 planned
+- [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; three modules (82 sections, 85 figures, 24 tasks), every number computed in a script
 - [Evals after release](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/evals-in-production.md): CI, batch runs and drift monitoring applied to this harness
 - [CONTRIBUTING.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/CONTRIBUTING.md): task format and how a task is checked before merge
 
@@ -60,7 +62,7 @@ This file sums up the repository in plain text for AI agents. The README has the
 ## Examples
 
 - [examples/lfm-structural-review](https://github.com/sabaazdn73/expert-eval-harness/blob/main/examples/lfm-structural-review/README.md): score any OpenAI-compatible endpoint on the 24 notebook tasks
-- [examples/lfm-structural-review-grpo](https://github.com/sabaazdn73/expert-eval-harness/blob/main/examples/lfm-structural-review-grpo/README.md): GRPO training of LFM3-1.7B on generated punching shear reviews with computed keys; tested offline, not yet run end to end, no results
+- [examples/lfm-structural-review-grpo](https://github.com/sabaazdn73/expert-eval-harness/blob/main/examples/lfm-structural-review-grpo/README.md): GRPO training of LFM3-1.7B on generated punching shear reviews with computed keys; tested offline; needs a GPU
 
 ## Used elsewhere
 
@@ -78,5 +80,5 @@ This file sums up the repository in plain text for AI agents. The README has the
 ## Optional
 
 - [Videos](https://www.youtube.com/@sabaazadegan): walkthrough https://www.youtube.com/watch?v=IWcEG7c-mQU, team review https://www.youtube.com/watch?v=RV5GsyJo4Ys, talk https://www.youtube.com/watch?v=JYRgS2VCLQQ
-- [Tnega](https://github.com/sabaazdn73/tnega): the AI reviewer for structural drawings that this harness measures, in development; it does not review drawings yet
+- [Tnega](https://www.tnega.app): the AI reviewer for structural drawings that this harness measures, which I am building
 - [Profile and CV](https://github.com/sabaazdn73)

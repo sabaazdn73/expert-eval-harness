@@ -10,7 +10,7 @@ The 24 tasks come from the Review Notebook in this repository. Some need only me
 
 ## Results
 
-A first pilot on six of the tasks, one answer per task, in the [Liquid Playground](https://playground.liquid.ai) with web search off:
+A pilot on six of the tasks, one answer per task, in the [Liquid Playground](https://playground.liquid.ai) with web search off:
 
 | Model | Items earned | Item accuracy (95% CI) | Tasks fully right | Parse rate |
 | --- | ---: | ---: | ---: | ---: |

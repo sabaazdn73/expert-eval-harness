@@ -19,7 +19,7 @@ import numpy as np
 
 TASKS_DIR = Path(__file__).resolve().parents[2] / "tasks"
 
-# The six tasks of the first pilot (December 2026), three on mechanics and three that need a code clause.
+# The six tasks of the pilot (December 2026), three on mechanics and three that need a code clause.
 PILOT = (
     "str-lp-cantilever-uplift",
     "str-lp-eccentric-footing",

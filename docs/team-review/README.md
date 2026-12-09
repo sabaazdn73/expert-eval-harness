@@ -1,6 +1,6 @@
 # Team review on a public task: the skybridge sliding bearing
 
-One trial of the harness's team review mode (`--team`, see [Team review](../../README.md#team-review---team) in the README) on
+One trial of the harness's team review mode (`--team`, see [Team review mode](../../README.md#team-review-mode) in the README) on
 [`tasks/m1-t2-skybridge-sliding-bearing`](../../tasks/m1-t2-skybridge-sliding-bearing), one of my six micro1 Eval
 Hackathon tasks. I made this task public after the hackathon so that the whole process can be read: the drawings, the
 calculation under review, the draft review, the key, and here every message the agents exchanged.
@@ -78,5 +78,5 @@ spot: here a provision recalled wrongly from memory. The code-basis agent had no
 factor in ASCE 7-16, but ASCE 7-16 §12.12.4 already multiplied these displacements by 1.5R/C<sub>d</sub>, and ASCE 7-22
 §12.12.3 uses δ<sub>MCE</sub>. The team caught every error that could be
 found from the documents in the package, and missed the one that needed the current code text, which no agent had.
-Alone, Sonnet passed this task only when it could look the text up. The next runs, with the code text held by the
-code-basis agent and then with the engineer of record in the channel, are set out in [versions.md](versions.md).
+Alone, Sonnet passed this task only when it could look the text up. Two more versions, with the code text held by the
+code-basis agent and with the engineer of record in the channel, are set out in [versions.md](versions.md).

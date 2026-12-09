@@ -6,11 +6,11 @@ Module 1 followed where load goes and Module 2 sized the loads. This module turn
 
 **Two codes side by side.** The US side follows ACI 318-19 (with the 2014 direct design method it still permits); the European side follows EN 1992-1-1 and EN 1998-1 with their recommended values, to be checked against the National Annex. Code clauses are pointers to check in the edition in force; no code text is reproduced.
 
-**How to read the numbers.** Units are kN and m. Every number was computed in a script ([module-03-calc.py](module-03-calc.py)) and checked again by an independent reviewer; wherever a model can be built, the hand method was also checked against a small frame solver written for this module ([frame2d.py](frame2d.py), direct stiffness method). The frame models include the axial deformation of the beams, with no rigid diaphragm; a rigid diaphragm changes the frame results by a few per cent (for example 3.50 mm instead of 3.71 mm in 3.14). Values marked "assumed" are example inputs, not code values.
+**How to read the numbers.** Units are kN and m. Every number was computed in a script ([module-03-calc.py](module-03-calc.py)) and checked again by an independent reviewer; wherever a model can be built, the hand method was also checked against a frame solver written for this module ([frame2d.py](frame2d.py), direct stiffness method). The frame models include the axial deformation of the beams, with no rigid diaphragm; a rigid diaphragm changes the frame results by a few per cent (for example 3.50 mm instead of 3.71 mm in 3.14). Values marked "assumed" are example inputs, not code values.
 
 **The running example.** The office building of Modules 1 and 2: 9 m grid, storeys of 3.75 m, 200 mm slab, beams 300 × 450 mm every 3 m, girders 400 × 600 mm on the column lines, columns 500 × 500 mm. Concrete f′c = 30 MPa, Ec = 4700√f′c = 25,740 MPa (ACI 318-19 19.2.2.1, SI form). Where a girder load is needed, wu = 41.0 kN/m (the factored office load of Module 2, 2.7, assumed uniform for illustration). Stiffness for strength-level analysis: columns 0.70 Ig, beams 0.35 Ig (ACI 318-19 Table 6.6.3.1.1(a)) unless a section says otherwise.
 
-**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness). Results will be added with the model version and date. Until then, nothing here claims how often a model fails.
+**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness). Nothing here claims how often a model fails.
 
 ## Contents
 
@@ -574,37 +574,37 @@ Each check is to be computed by a Python tool the agent calls, not recalled from
 | Releases | List with reasons; instability warnings | Releases in a moment frame; warnings ignored |
 | Load projection | Vertical reaction against plan load | Plan load applied along the slope |
 
-## Traps to test (not yet measured)
+## Traps to test
 
-| Section | Trap | Status |
-|---|---|---|
-| 3.1 | Beam ends at columns taken as pinned or fully fixed | Not yet tested |
-| 3.2 | Drift checked with gross sections | Not yet tested |
-| 3.3 | Face reduction at a non-monolithic support, or applied twice | Not yet tested |
-| 3.4 | Full beam spacing taken as the flange | Not yet tested |
-| 3.5 | Interior columns designed for axial load only | Not yet tested |
-| 3.6 | End supports treated as fixed in moment distribution | Not yet tested |
-| 3.7 | ACI coefficients used outside their limits | Not yet tested |
-| 3.8 | Redistribution with εt < 0.0075 or without equilibrium | Not yet tested |
-| 3.9 | Continuous runway treated as simple spans | Not yet tested |
-| 3.10 | Settlement ignored or with the wrong sign | Not yet tested |
-| 3.11 | Portal moments used for a fixed-base bottom storey | Not yet tested |
-| 3.12 | Overturning at a level without the forces above | Not yet tested |
-| 3.13 | Cantilever deflection without support rotation | Not yet tested |
-| 3.14 | Shear-building drift in a flexible-beam frame | Not yet tested |
-| 3.15 | DDM cited to ACI 318-19; centre-to-centre span in Mo | Not yet tested |
-| 3.16 | All panels loaded only when L > 0.75D | Not yet tested |
-| 3.17 | Point moment used for a whole strip | Not yet tested |
-| 3.18 | Reactions not checked against the loads | Not yet tested |
-| 3.19 | Column local axes swapped | Not yet tested |
-| 3.20 | Stiffness modifiers applied twice | Not yet tested |
-| 3.21 | Releases in a moment frame; a mechanism read as a result | Not yet tested |
-| 3.22 | Plan load applied along a sloping member | Not yet tested |
-| 3.23 | Model trusted over a hand check without finding the cause | Not yet tested |
+| Section | Trap |
+|---|---|
+| 3.1 | Beam ends at columns taken as pinned or fully fixed |
+| 3.2 | Drift checked with gross sections |
+| 3.3 | Face reduction at a non-monolithic support, or applied twice |
+| 3.4 | Full beam spacing taken as the flange |
+| 3.5 | Interior columns designed for axial load only |
+| 3.6 | End supports treated as fixed in moment distribution |
+| 3.7 | ACI coefficients used outside their limits |
+| 3.8 | Redistribution with εt < 0.0075 or without equilibrium |
+| 3.9 | Continuous runway treated as simple spans |
+| 3.10 | Settlement ignored or with the wrong sign |
+| 3.11 | Portal moments used for a fixed-base bottom storey |
+| 3.12 | Overturning at a level without the forces above |
+| 3.13 | Cantilever deflection without support rotation |
+| 3.14 | Shear-building drift in a flexible-beam frame |
+| 3.15 | DDM cited to ACI 318-19; centre-to-centre span in Mo |
+| 3.16 | All panels loaded only when L > 0.75D |
+| 3.17 | Point moment used for a whole strip |
+| 3.18 | Reactions not checked against the loads |
+| 3.19 | Column local axes swapped |
+| 3.20 | Stiffness modifiers applied twice |
+| 3.21 | Releases in a moment frame; a mechanism read as a result |
+| 3.22 | Plan load applied along a sloping member |
+| 3.23 | Model trusted over a hand check without finding the cause |
 
 ## Answer keys and rubrics
 
-Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes, in the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness): `str-an-joint-restraint` (3.1), `str-an-cracked-drift` (3.2), `str-an-face-moment` (3.3), `str-an-moment-distribution` (3.6), `str-an-aci-coefficients` (3.7), `str-an-redistribution` (3.8), `str-an-portal-check` (3.11, 3.18) and `str-an-ddm` (3.15). They will be run on Claude Haiku, Sonnet and Opus and on Gemini models, and the results added to the table above.
+Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes, in the [expert eval harness](https://github.com/sabaazdn73/expert-eval-harness): `str-an-joint-restraint` (3.1), `str-an-cracked-drift` (3.2), `str-an-face-moment` (3.3), `str-an-moment-distribution` (3.6), `str-an-aci-coefficients` (3.7), `str-an-redistribution` (3.8), `str-an-portal-check` (3.11, 3.18) and `str-an-ddm` (3.15).
 
 ## References to check in the edition in force
 

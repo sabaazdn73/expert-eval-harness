@@ -6,7 +6,7 @@ Every load needs a continuous path to the ground. This module follows that path 
 
 **How to read the numbers.** Loads are service loads in kN and m unless a section says otherwise. Every number was computed in a script ([module-01-calc.py](module-01-calc.py)) and checked twice (by load path and by area, or by equilibrium), then checked again by an independent reviewer. Code clauses are pointers to check in the edition in force; no code text is reproduced.
 
-**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with this harness. Results will be added with the model version and date. Until then, nothing here claims how often a model fails.
+**Status of the model tests.** The traps listed here are hypotheses: errors to test on Claude and Gemini models with this harness. Nothing here claims how often a model fails.
 
 ## Contents
 
@@ -720,27 +720,27 @@ Each check is computed by a Python tool the agent calls, not recalled from memor
 | Overturning and sliding | End tension and base shear with minimum dead | Uplift with no anchorage |
 | Foundation pressure | e against B/6, q against allowable | Formula outside its range; allowable assumed |
 
-## Traps to test (not yet measured)
+## Traps to test
 
-| Section | Trap | Status |
-|---|---|---|
-| 1.1 | Determinacy by counting only | Not yet tested |
-| 1.4 | Tributary reactions for a continuous beam | Not yet tested |
-| 1.6 | Two-way slab treated as one-way | Not yet tested |
-| 1.8 | Wrong deck direction with balanced totals | Not yet tested |
-| 1.10 | Uplift at the backspan support missed | Not yet tested |
-| 1.14 | General live load reduction used in a garage | Not yet tested |
-| 1.15 | Pile moment term divided by n × x | Not yet tested |
-| 1.16 | Trapezoid formula used beyond B/6 | Not yet tested |
-| 1.17 | Stopped column load sent straight down | Not yet tested |
-| 1.23 | Flexible or rigid chosen without checking; torsion left out | Not yet tested |
-| 1.24 | No collector into a short wall | Not yet tested |
-| 1.25 | Wind 0.9D or full dead load used against seismic uplift | Not yet tested |
-| 1.31 | Braking split equally between supports | Not yet tested |
+| Section | Trap |
+|---|---|
+| 1.1 | Determinacy by counting only |
+| 1.4 | Tributary reactions for a continuous beam |
+| 1.6 | Two-way slab treated as one-way |
+| 1.8 | Wrong deck direction with balanced totals |
+| 1.10 | Uplift at the backspan support missed |
+| 1.14 | General live load reduction used in a garage |
+| 1.15 | Pile moment term divided by n × x |
+| 1.16 | Trapezoid formula used beyond B/6 |
+| 1.17 | Stopped column load sent straight down |
+| 1.23 | Flexible or rigid chosen without checking; torsion left out |
+| 1.24 | No collector into a short wall |
+| 1.25 | Wind 0.9D or full dead load used against seismic uplift |
+| 1.31 | Braking split equally between supports |
 
 ## Answer keys and rubrics
 
-Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes: [`tasks/str-lp-*`](../../tasks/). They will be run on Claude Haiku, Sonnet and Opus and on Gemini models, and the results added to the table above.
+Eight of these examples are written as tasks in the harness, each with a prompt, numerical checks with tolerances, a rubric item and the expert's notes: [`tasks/str-lp-*`](../../tasks/).
 
 ## References to check in the edition in force
 

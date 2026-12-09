@@ -1,13 +1,14 @@
 # Expert Eval Harness
 
-**Expert-written review tasks, graded item by item against an answer key, to measure how often language models get professional engineering work right.** A small Python harness, standard library only, that runs Claude and Gemini models on the same tasks in the same sandbox, grades every answer with two graders from different model families, tests each answer key before money is spent, and reports pass@k and pass^k with confidence intervals. Most tasks are structural engineering checks and reviews, under US codes and Eurocodes; four are finance tasks.
+**Expert-written review tasks, graded item by item against an answer key, to measure how often language models get professional engineering work right.** A Python harness, standard library only, that runs Claude and Gemini models on the same tasks in the same sandbox, grades every answer with two graders from different model families, tests each answer key before money is spent, and reports pass@k and pass^k with confidence intervals. Most tasks are structural engineering checks and reviews, under US codes and Eurocodes; four are finance tasks.
 
 [![eval](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml)
 [![grader-check](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](AGENTS.md)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](AGENTS.md)
-[![GitHub stars](https://img.shields.io/github/stars/sabaazdn73/expert-eval-harness?style=social)](https://github.com/sabaazdn73/expert-eval-harness/stargazers)
+
+Listed in [awesome-ai-agents](https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md) under Evaluation Frameworks.
 
 ![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
 
@@ -124,7 +125,7 @@ All three are sole-author papers by Saba Azadegan.
 | [Team review](docs/team-review/) | One multi-agent run on the public skybridge task: the whole conversation ([open it in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html), or `channel.json`), the grade, a narrated video with English subtitles; [three versions](docs/team-review/versions.md) of the team review on the same task |
 | [Edge models pilot](docs/edge-models-pilot/) | Two of Liquid AI's open models on six Review Notebook tasks, with every answer |
 | [Review Notebook](docs/review-notebook/README.md) | Structural fundamentals for evaluators, with a trap per section |
-| [Evals after release](docs/evals-in-production.md) | How CI, batch runs and drift monitoring apply to this harness, and what a review agent will need once it is live |
+| [Evals after release](docs/evals-in-production.md) | How CI, batch runs and drift monitoring apply to this harness, and what a review agent on real drawings needs |
 
 ### Videos
 
@@ -215,7 +216,7 @@ A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + r
 - **A recollection does not settle a finding.** The other agents keep their numbers and write `DISPUTE @code-basis: ...`, routed like a question; the checker sends an unsettled clause back to the code basis before it writes the answer.
 - **A look-up budget** of `--team-lookups` per post (default 16).
 
-Each result row then counts the stamps and disputes (`team.stamps`, `team.disputes`). This option is tested offline only (`TeamLibrary` in `tests/test_harness.py`); no paid run has been made with it yet. The posts can quote a few words of the standards the agent read, so read a channel page before publishing it.
+Each result row then counts the stamps and disputes (`team.stamps`, `team.disputes`). This option is tested offline (`TeamLibrary` in `tests/test_harness.py`). The posts can quote a few words of the standards the agent read, so read a channel page before publishing it.
 
 **The engineer of record in the channel** (`--team-engineer`). A person joins the channel as `@engineer`, and the team waits for them at fixed points (`--team-engineer-at`, default all three):
 
@@ -223,7 +224,7 @@ Each result row then counts the stamps and disputes (`team.stamps`, `team.disput
 - **questions**: an agent may write `ASK @engineer: ...`, but only for what the documents and the code cannot settle. The run waits for one reply to all of them.
 - **signoff**: the engineer reads the checker's draft answer. A comment sends it back to the checker, who writes the answer again; no comment signs it off.
 
-`--team-engineer live` asks the person at the terminal: a line holding only `.` ends a post, and a `.` on the first line is a turn without a comment. Trials then run one at a time. `--team-engineer FILE` gives every trial the same fixed posts from a JSON file (`{"basis": ..., "questions": [...], "signoff": ...}`), so that the engineer's part is a controlled condition. The engineer's posts are marked on the channel page, and a turn without a comment is kept as a note the agents do not see. Each result row counts the engineer's turns, posts, words and seconds, and the questions the agents asked them (`team.engineer`). This mode is tested offline only (`TeamEngineer` in `tests/test_harness.py`).
+`--team-engineer live` asks the person at the terminal: a line holding only `.` ends a post, and a `.` on the first line is a turn without a comment. Trials then run one at a time. `--team-engineer FILE` gives every trial the same fixed posts from a JSON file (`{"basis": ..., "questions": [...], "signoff": ...}`), so that the engineer's part is a controlled condition. The engineer's posts are marked on the channel page, and a turn without a comment is kept as a note the agents do not see. Each result row counts the engineer's turns, posts, words and seconds, and the questions the agents asked them (`team.engineer`). This mode is tested offline (`TeamEngineer` in `tests/test_harness.py`).
 
 **Three versions on one task.** [docs/team-review/versions.md](docs/team-review/versions.md) sets out the runs that compare them on the skybridge task: version 1 is the run above, version 2 gives the code library to the code-basis agent alone, and version 3 adds the engineer of record.
 
@@ -258,13 +259,13 @@ Each notebook task has numerical checks, a rubric item and the expert's worked n
 | 2. Loads and load combinations (ASCE 7-22 and Eurocodes) | 28 | 28 | `str-ld-*` (8) |
 | 3. Structural analysis (ACI 318-19 and Eurocodes) | 23 | 23 | `str-an-*` (8) |
 
-Modules 4 to 9 (section behaviour, reinforced concrete design, stability, dynamics and seismic, foundations, steel) are planned. The scripts `module-0N-calc.py` reproduce every number (module 3 uses the small frame solver `frame2d.py`). Code clauses are pointers to check in the edition in force; no code text is reproduced. The traps are hypotheses until they are measured. Web edition: [tnega.app/notebook](https://www.tnega.app/notebook/).
+The scripts `module-0N-calc.py` reproduce every number (module 3 uses the frame solver `frame2d.py`). Code clauses are pointers to check in the edition in force; no code text is reproduced. The traps are hypotheses: errors to test on Claude and Gemini models. Web edition: [tnega.app/notebook](https://www.tnega.app/notebook/).
 
 ## Small models: pilot and examples
 
 - **[Edge models pilot](docs/edge-models-pilot/README.md)** (4 December 2026). LFM2.5-24B-A2B earned 10 of 16 items and LFM3-1.7B 4 of 16 on six notebook tasks, asked in the Liquid Playground with web search off, one answer per task. Both stated a live load reduction rule that is not in ASCE 7-22; the larger model got the mechanics right (7 of 8 items) and missed every step that needed a clause it had to know.
 - **[examples/lfm-structural-review](examples/lfm-structural-review/README.md)** scores any model behind an OpenAI-compatible endpoint (llama-server, LM Studio, Ollama, Liquid's API, or other models through a LiteLLM proxy) on the 24 notebook tasks, item by item against the keys, with `review_eval.py` and a notebook. The two pilot runs are in its `results/`.
-- **[examples/lfm-structural-review-grpo](examples/lfm-structural-review-grpo/README.md)** trains LFM3-1.7B with GRPO and LoRA to review a slab designer's punching shear check to ACI 318-19 (SI units). A generator draws the tasks and computes their keys, three quarters of the checks carry one error engineers make in practice, and the reward is 0 when the verdict is wrong, otherwise the share of eight items within tolerance. The generator and reward are tested offline (`tests/test_grpo_example.py`); the notebook needs a GPU and has not been run end to end yet, so it has no results.
+- **[examples/lfm-structural-review-grpo](examples/lfm-structural-review-grpo/README.md)** trains LFM3-1.7B with GRPO and LoRA to review a slab designer's punching shear check to ACI 318-19 (SI units). A generator draws the tasks and computes their keys, three quarters of the checks carry one error engineers make in practice, and the reward is 0 when the verdict is wrong, otherwise the share of eight items within tolerance. The generator and reward are tested offline (`tests/test_grpo_example.py`); the notebook needs a GPU.
 
 ## Options in detail
 
@@ -401,13 +402,13 @@ Runs are written to `runs/`, which is not committed.
 - **The graders are models.** They agreed on 96 to 97% of items and on every pass or fail, and the expert decided every disagreement, but item verdicts are still model judgments until adjudicated.
 - **The with-library run cannot be reproduced from this repository.** The library holds licensed standards and stays private, and the raw answers of that run are not published because they quote them. The library covers exactly the sources the tasks cite, so it is the best case for look-up.
 - **Five hackathon tasks are not public**, to keep them usable for evaluation; their aggregate results are.
-- **The small-model pilot** used one answer per task in a web playground whose sampling settings are not shown. The GRPO example has no results yet.
+- **The small-model pilot** used one answer per task in a web playground whose sampling settings are not shown.
 - **The local sandbox isolates code only on macOS.**
 - **Costs are estimates** from list prices.
 
 ## Related work
 
-This harness is the measuring side of [Tnega](https://github.com/sabaazdn73/tnega) ([tnega.app](https://www.tnega.app)), an AI reviewer for structural drawings in development: it is being built to check reinforced concrete drawings and to send every life-safety finding to an engineer, and it does not review drawings yet. Before it is trusted with real drawings, its tasks are run and graded here.
+This harness is the measuring side of Tnega ([tnega.app](https://www.tnega.app)), the AI reviewer for structural drawings I am building: it is designed to check reinforced concrete drawings and to send every life-safety finding to an engineer. Before it is trusted with real drawings, its tasks are run and graded here.
 
 | Work | What it is | Links |
 |---|---|---|

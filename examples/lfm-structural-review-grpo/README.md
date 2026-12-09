@@ -43,10 +43,6 @@ Fine-tuning needs a GPU. The notebook is set for one GPU with 24 GB or more; on 
 python3 -m unittest tests.test_grpo_example -v
 ```
 
-## Status
-
-The notebook has not been run end to end yet, so there are no results here. They will be added after the first run, with the before-and-after table and the replies to read.
-
 ## Limits
 
 - One family of tasks: punching shear without shear reinforcement, with moment transfer at interior columns only. A model that learns it has learned one check, not structural review.

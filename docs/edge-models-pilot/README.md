@@ -46,5 +46,3 @@ Both kept the partition allowance unreduced, which earned the one item each.
 ## How it was run
 
 Each prompt is the task's `prompt.md` followed by the harness's instruction to end with a `json` block holding the keys in `answer_format` (see `build_content` in [harness/run.py](../../harness/run.py)). Each task was sent in a new chat. The answers, with the key lines quoted, are in [answers/](answers/). They were graded with `check_one` from `harness/run.py` against each task's `checks`.
-
-The next step is the same six tasks, several runs each, at a fixed temperature through Liquid's API or a local GGUF build, with the long reasoning kept so that each failure can be read.

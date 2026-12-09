@@ -94,7 +94,7 @@ Six structural review tasks built for the micro1 Eval Hackathon (November 2026),
 | ![Effect of the sandbox](docs/figures/3_sandbox_effect.png) | ![Grader agreement](docs/figures/4_grader_agreement.png) |
 | ![Code runs per trial](docs/figures/5_code_runs.png) | ![Effect of the code library](docs/figures/6_library_effect.png) |
 
-Every table, by task, model and kind of item: [docs/results.md](docs/results.md). The numbers behind them: [docs/results/hackathon_summary.json](docs/results/hackathon_summary.json). Five of the six tasks stay unpublished so they can still be used for evaluation; the skybridge task ([`m1-t2`](tasks/m1-t2-skybridge-sliding-bearing)) is public with its files, key, grader-check answers and a team review run.
+Every table, by task, model and kind of item: [docs/results.md](docs/results.md), including [which model passed which task](docs/results.md#pass-or-fail-by-task-and-model), trial by trial. The same 42 trials as an interactive page, where each trial gets the reviewer's stamp: the [Review Gauntlet](docs/gauntlet/). The numbers behind them: [docs/results/hackathon_summary.json](docs/results/hackathon_summary.json). Five of the six tasks stay unpublished so they can still be used for evaluation; the skybridge task ([`m1-t2`](tasks/m1-t2-skybridge-sliding-bearing)) is public with its files, key, grader-check answers and a team review run.
 
 ## Research outputs
 
@@ -114,6 +114,7 @@ All three are sole-author papers by Saba Azadegan.
 |---|---|
 | [Where the Human Belongs](docs/where-the-human-belongs.md) | The method: which steps of building an expert task a person must own, and which can go to AI ([also on Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7)) |
 | [Results](docs/results.md) | The hackathon results in full ([article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)) |
+| [Review Gauntlet](docs/gauntlet/) | The 42 trials as an interactive page: each trial gets the reviewer's stamp, with the code book closed or open, and each model is followed through the six tasks |
 | [Task cards](docs/hackathon-tasks.md) | The six hackathon tasks: inputs, request, items and pass line, and the seven kinds of items |
 | [Team review](docs/team-review/) | One multi-agent run on the public skybridge task: the whole conversation (`channel.html`, `channel.json`), the grade, a narrated video with English subtitles |
 | [Edge models pilot](docs/edge-models-pilot/) | Two of Liquid AI's open models on six Review Notebook tasks, with every answer |
@@ -182,6 +183,7 @@ The first grader decides pass and score; `--consensus strict` passes a trial onl
 | How much does the text of the standards help? | The same run with and without `--model-library`; `--grade-without-library` keeps the graders as in a run without it, so the runs differ only in what the models could look up |
 | Do current, citable notes make a smaller model more accurate, or a wrong answer more convincing? | The same run with and without `--with-refs`, which gives the model each task's reference notes |
 | Does a review team catch what one model misses? | A solo run and a `--team` run of the same model, then `compare` |
+| Where must the engineer stay in the loop? | `--team-engineer` with one point at a time (`--team-engineer-at basis`, `questions`, `signoff`), then `compare` ([the three versions](docs/team-review/versions.md)) |
 | Can the grader be trusted? | `grader_check.py` on the reference, lure and boundary answers; two graders with agreement statistics; `--judge-tools` for a grader that recomputes |
 | Is a task hard enough to keep? | `gate --mode difficulty` |
 
@@ -197,7 +199,7 @@ A structural review in a design office is not one person reading everything: one
 
 Only the checker's answer is graded, by the same graders and key as a solo answer. Each conversation is saved as `runs/<name>/channels/<task>__<model>__trial<n>.html`, a chat-style page with the @mentions and questions marked, and as `.json`; each result row says which agents took part and how many questions they asked. `--live` opens a page served from this computer (127.0.0.1) that shows the posts as they are written; `python3 -m harness.run watch runs/<name>` opens it for a run in another terminal or one that has finished.
 
-A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + revisions model calls: 18 with the defaults, one more with `--team-library code-basis`. Check the estimate with `--dry-run` and raise `--max-calls` to match. `--team` does not combine with `--batch`.
+A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + revisions model calls: 18 with the defaults, one more with `--team-library code-basis`, and one more with the engineer at sign-off (`--team-engineer`). Check the estimate with `--dry-run` and raise `--max-calls` to match. `--team` does not combine with `--batch`.
 
 **The worked example** ([docs/team-review](docs/team-review/)): Claude Sonnet 5.5 as six agents on the skybridge task, without the code text. The team did most of the review well, and one agent showed that the movement would exceed the travel; but the code-basis agent, answering from memory, recalled no 1.5 factor, the seismic-demand agent withdrew the MCE case, and the checker followed. The team accepted 3.66 in. of movement where ASCE 7-22 §12.12.3 calls for 5.69 in. (6.05 in. with thermal movement) against 5.0 in. of travel: 5 of 12, fail. Alone, the same model scored 5 and 4 of 12; alone with the code library, 11 and 11 of 12. One trial shows a mechanism, not a rate.
 
@@ -209,6 +211,16 @@ A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + r
 - **A look-up budget** of `--team-lookups` per post (default 16).
 
 Each result row then counts the stamps and disputes (`team.stamps`, `team.disputes`). This option is tested offline only (`TeamLibrary` in `tests/test_harness.py`); no paid run has been made with it yet. The posts can quote a few words of the standards the agent read, so read a channel page before publishing it.
+
+**The engineer of record in the channel** (`--team-engineer`). A person joins the channel as `@engineer`, and the team waits for them at fixed points (`--team-engineer-at`, default all three):
+
+- **basis**: after the code basis is posted, the engineer confirms or corrects the jurisdiction, the adopted code, the editions and the amendments, or names a clause to check. The lead plans after reading it.
+- **questions**: an agent may write `ASK @engineer: ...`, but only for what the documents and the code cannot settle. The run waits for one reply to all of them.
+- **signoff**: the engineer reads the checker's draft answer. A comment sends it back to the checker, who writes the answer again; no comment signs it off.
+
+`--team-engineer live` asks the person at the terminal: a line holding only `.` ends a post, and a `.` on the first line is a turn without a comment. Trials then run one at a time. `--team-engineer FILE` gives every trial the same fixed posts from a JSON file (`{"basis": ..., "questions": [...], "signoff": ...}`), so that the engineer's part is a controlled condition. The engineer's posts are marked on the channel page, and a turn without a comment is kept as a note the agents do not see. Each result row counts the engineer's turns, posts, words and seconds, and the questions the agents asked them (`team.engineer`). This mode is tested offline only (`TeamEngineer` in `tests/test_harness.py`).
+
+**Three versions on one task.** [docs/team-review/versions.md](docs/team-review/versions.md) sets out the runs that compare them on the skybridge task: version 1 is the run above, version 2 gives the code library to the code-basis agent alone, and version 3 adds the engineer of record.
 
 ## Tasks in this repository
 
@@ -368,7 +380,7 @@ python3 -m harness.run regrade runs/<run> --tasks "/path/to/tasks/*" --name <run
 | `harness/trace_view.py` | Prints the traces of a run |
 | `grader_check.py` | Tests a grader against each task's reference, lure and boundary answers |
 | `tasks/` | The 32 public tasks |
-| `docs/` | Method, results and figures, task cards, team review, edge models pilot, Review Notebook, notes on evals after release |
+| `docs/` | Method, results and figures, the Review Gauntlet page, task cards, team review and its three versions, edge models pilot, Review Notebook, notes on evals after release |
 | `examples/` | Small-model evaluation and GRPO training examples |
 | `dashboard/` | The task pipeline dashboard |
 | `tests/` | Offline tests of the harness and of the GRPO example |

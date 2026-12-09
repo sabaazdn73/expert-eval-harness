@@ -16,7 +16,9 @@ Python 3.10 or later, standard library only: there is nothing to install.
 
 `--team` runs each trial as a review team of the same model (code basis, lead, one agent per member, questions in a
 shared channel, a checker whose answer is graded): see "Team review" in README.md and `harness/team.py`. `--live` opens a page that shows the conversations as they
-happen (`harness/live.py`). Offline check: `python3 -m harness.run run --models mock-good mock-bad --k 1 --team`.
+happen (`harness/live.py`). `--team-engineer live` puts the person at the terminal in the channel as the engineer of
+record (`--team-engineer FILE`: fixed posts from a JSON file); the three versions of the team review and their
+commands are in `docs/team-review/versions.md`. Offline check: `python3 -m harness.run run --models mock-good mock-bad --k 1 --team`.
 
 For a full run nobody waits on, add `--batch` (Message Batches API, half price, results within about an hour); it applies
 to plain Claude calls only, tool loops stay streamed. `grader_check.py --strict` exits 1 on any wrong verdict.

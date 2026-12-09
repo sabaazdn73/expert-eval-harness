@@ -1,0 +1,29 @@
+# Review Gauntlet
+
+The 42 attempts behind [results.md](../results.md) as an elimination game. Each attempt is a numbered card that gets the
+reviewer's stamp: approved, rejected, or no answer. Switch between the code book closed (the run of 4 November 2026)
+and open (5 November 2026, with the standards the tasks cite as look-up tools), then follow each model through the six
+rounds.
+
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="gauntlet-dark.png">
+  <img src="gauntlet-light.png" alt="Review Gauntlet with the code book open: 13 of 42 attempts still standing. Round 1, special shear walls: no attempt approved. Round 2, precast screen panel connections: Claude Sonnet 5.5 (second attempt) and Gemini 4 Argon approved." width="100%">
+</picture></p>
+
+[`index.html`](index.html) is one self-contained page: download it and open it in a browser (GitHub shows its source,
+not the page).
+
+Every number on the page is from [`results/hackathon_summary.json`](../results/hackathon_summary.json). The page shows
+results only: the prompts, keys and traps of five of the six tasks stay unpublished, so that they can still be used to
+evaluate models.
+
+| Attempts approved | Without the library | With the library |
+|---|---|---|
+| Claude Haiku 5.5 (12 attempts) | 0 | 2 |
+| Claude Sonnet 5.5 (12) | 0 | 5 |
+| Gemini 3.8 Flash (12) | 0 | 3 |
+| Gemini 4 Argon (6) | 0 | 3 |
+| All (42) | 0 | 13 |
+
+No model passed all six tasks, even with the library; the special shear walls and the core wall joint RFI had no
+approved attempt in either run.

@@ -30,11 +30,20 @@ checks each stamp against the pages that agent opened in the same call and rewri
 up a finding to a recollection but to write "DISPUTE @code-basis: ...", which is routed like a question; a question or
 dispute still open to the code basis after the rounds gets one more look-up post. Without the option none of this
 applies: the prompts and the routing are the ones above.
+
+With --team-engineer, a person joins the channel as @engineer, the engineer of record. The team waits for them at fixed
+points (--team-engineer-at): after the code basis is posted (basis), when an agent writes "ASK @engineer: ..."
+(questions), and before the checker's answer is final (signoff). The agents follow the engineer's posts unless the
+documents or the code text show them wrong. A turn without a comment is kept as a hidden note, so that the time the
+engineer spent reading is counted too; engineer_totals adds it up for the result row. The engineer is a person at the
+terminal (terminal_engineer) or a script of fixed posts (scripted_engineer). Without the option the prompts and the
+routing are the ones above.
 """
 import html
 import json
 import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from harness import api
@@ -42,6 +51,8 @@ from harness import api
 CODE_BASIS_ID = "code-basis"
 LEAD_ID = "lead"
 CHECKER_ID = "checker"
+ENGINEER_ID = "engineer"
+ENGINEER_POINTS = ("basis", "questions", "signoff")
 
 CODE_BASIS_ROLE = """You are the code-basis engineer on a structural review team. The team works in one shared channel.
 Before anyone checks a member, establish from the documents what lies outside any single member:
@@ -139,6 +150,26 @@ A finding that an agent withdrew or weakened because of a recollection is not se
 no LOOKED-UP answer. Where the clause was never opened, keep the finding its agent computed and say in the answer that
 the clause was not verified against the code text."""
 
+# --team-engineer: a person in the channel, the engineer of record
+ENGINEER_NOTE = """
+A person is in the channel: @engineer, the engineer of record who signs the review. Their posts are directions: follow
+them unless the documents or the code text show they are wrong, and then say why."""
+
+ENGINEER_ASK = """
+You may ask @engineer with a line ASK @engineer: your question, but only what the documents and the code cannot settle
+(which code or edition governs, what the owner or the jurisdiction decided, which document to trust). Do not ask the
+engineer to do your part's work."""
+
+CHECKER_AFTER_SIGNOFF = """The engineer of record read your draft answer (the last post from you above) and commented on
+it. Follow the comment unless the documents or the code text show it is wrong, and then say why. Write the team's final
+answer to the original request, complete and in the format it asks for. Do not mention the team, the channel or the
+engineer in that answer."""
+
+ENGINEER_TURN = {"basis": "the code basis is posted. Confirm or correct the jurisdiction, the adopted code, the editions "
+                          "and the amendments, or name a clause the team must check",
+                 "questions": "agents asked you. Answer what the documents and the code cannot settle",
+                 "signoff": "the checker's draft answer is ready. Sign it off, or say what to recheck and why"}
+
 ASK_RE = re.compile(r"^\s*\**ASK\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
 REVISE_RE = re.compile(r"^\s*\**REVISE\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
 DISPUTE_RE = re.compile(r"^\s*\**DISPUTE\**\s+@([A-Za-z0-9_\-]+)\s*:?\s*(.+)$", re.M)
@@ -147,12 +178,15 @@ PAGE_RE = re.compile(r"(?:^|[\s,;(])p(?:age|p)?\.?\s*(\d+)(?:\s*[-\u2013]\s*(\d+
 MSG_CAP = 8000  # characters of one post shown to the other agents (the full post is saved)
 
 
-def call_count(max_agents, rounds, revisions=1, basis_library=False):
+def call_count(max_agents, rounds, revisions=1, basis_library=False, signoff=False):
     """Model calls in one team trial at most: code basis, lead, the members, then per round of questions and per cycle
     of revisions one call for each agent that can be asked (the members and the code basis), and the checker once per
     cycle plus once for the answer. Most trials use fewer: only the agents that are asked or sent back are called.
-    basis_library: one more, the code basis's look-up post for what is still open to it after the rounds."""
-    return 3 + max_agents + (rounds + revisions) * (max_agents + 1) + revisions + (1 if basis_library else 0)
+    basis_library: one more, the code basis's look-up post for what is still open to it after the rounds.
+    signoff: one more, the checker's answer written again after the engineer comments on the draft. The engineer's
+    own posts are not model calls."""
+    return (3 + max_agents + (rounds + revisions) * (max_agents + 1) + revisions + (1 if basis_library else 0)
+            + (1 if signoff else 0))
 
 
 def _lines_to(text):
@@ -241,6 +275,73 @@ def stamp_totals(channel):
     return tot
 
 
+def engineer_totals(channel):
+    """The engineer's part in a trial, for the result row: turns (posts and turns without a comment), words, seconds
+    spent at the terminal, posts per point, and the ASK @engineer lines the agents wrote."""
+    tot = {"turns": 0, "posts": 0, "words": 0, "seconds": 0.0, "at": {}, "asked": 0}
+    for m in channel:
+        if m["from"] == ENGINEER_ID or m.get("silent"):
+            tot["turns"] += 1
+            tot["seconds"] = round(tot["seconds"] + (m.get("seconds") or 0), 1)
+            if m["from"] == ENGINEER_ID:
+                tot["posts"] += 1
+                tot["words"] += len(m["text"].split())
+                tot["at"][m.get("point", "?")] = tot["at"].get(m.get("point", "?"), 0) + 1
+        elif m["from"] != "harness":
+            tot["asked"] += sum(1 for t, _ in ASK_RE.findall(m["text"]) if t.lower() == ENGINEER_ID)
+    return tot
+
+
+_TERMINAL = threading.Lock()  # one engineer's turn at a time on the terminal
+
+
+def terminal_engineer(label="", read=input, write=None):
+    """The engineer of record at the terminal. At each point the run waits, shows what is new in the channel (and the
+    questions or the draft answer), and posts what the person types. A line with only a dot ends the post; a dot on
+    the first line leaves no comment and the team carries on."""
+    write = write or (lambda s: print(s, flush=True))
+
+    def turn(point, info):
+        with _TERMINAL:
+            write(f"\n===== @engineer, your turn" + (f" ({label})" if label else "") + f": {ENGINEER_TURN[point]} =====")
+            for m in info.get("posts") or []:
+                if not m.get("hidden"):
+                    write(f"\n--- @{m['from']} · {m['kind']} ---\n{m['text']}")
+            if info.get("questions"):
+                write("\nQuestions to you:\n" + "\n".join(f"- from @{frm}: {q}" for frm, q in info["questions"]))
+            if info.get("draft"):
+                write("\nThe checker's draft answer:\n" + info["draft"])
+            write("\nWrite your post. End it with a line holding only a dot (.). A dot on the first line: no comment.")
+            lines = []
+            while True:
+                try:
+                    line = read()
+                except EOFError:
+                    break
+                if line.strip() == ".":
+                    break
+                lines.append(line)
+            return "\n".join(lines).strip()
+    return turn
+
+
+def scripted_engineer(script):
+    """Fixed engineer posts from a JSON file or a dict: {"basis": "...", "questions": ["...", "..."], "signoff": "..."}.
+    A list is used in order, one item per turn at that point; a point that is missing or used up gives no comment. The
+    same script for every trial makes the engineer's part a fixed condition. Make one per trial."""
+    if isinstance(script, str):
+        with open(script) as f:
+            script = json.load(f)
+    if not isinstance(script, dict) or set(script) - set(ENGINEER_POINTS):
+        raise ValueError("an engineer script is a JSON object with the keys " + ", ".join(ENGINEER_POINTS))
+    queue = {k: [str(x) for x in (v if isinstance(v, list) else [v])] for k, v in script.items()}
+
+    def turn(point, info):
+        q = queue.get(point)
+        return q.pop(0) if q else ""
+    return turn
+
+
 def _parse_plan(text, max_agents):
     m = re.findall(r"```json\s*(\{.*?\})\s*```", text or "", flags=re.S) or re.findall(r"(\{.*\})", text or "", flags=re.S)
     plan = None
@@ -274,6 +375,7 @@ def _split(task, content):
 
 
 def render_channel(channel, cap=MSG_CAP):
+    channel = [m for m in channel if not m.get("hidden")]  # the engineer's turns without a comment are not posts
     if not channel:
         return "<channel>\n(no posts yet)\n</channel>"
     out = []
@@ -285,7 +387,7 @@ def render_channel(channel, cap=MSG_CAP):
 
 
 def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=None, revisions=1, wrap_up=None,
-             basis_lookups=None):
+             basis_lookups=None, engineer=None, engineer_at=None):
     """solve(content, tag_suffix) -> (text, usage, trace, note) runs one agent: the same model, tools and sandbox as a
     solo trial. Returns (final_text, usage, trace, note, channel, agents).
 
@@ -299,11 +401,16 @@ def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=
 
     basis_lookups, if given, says that solve gives the code library to the code-basis engineer alone, with that many
     look-ups per post, and returns what the library showed it as usage["library_seen"]. The team then works by the
-    stamp rules in the module docstring."""
+    stamp rules in the module docstring.
+
+    engineer(point, info) -> str, if given, is the engineer of record: the team waits for it at the points in
+    engineer_at (default all of ENGINEER_POINTS). info holds the posts since its last turn ("posts"), the whole channel
+    ("channel"), the questions addressed to it ("questions", (from, question) pairs) and the checker's draft answer
+    ("draft"). An empty reply is a turn without a comment."""
     channel, agents = [], []
     try:
         return _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel,
-                         agents, basis_lookups)
+                         agents, basis_lookups, engineer, engineer_at)
     except Exception as e:
         try:
             e.team_channel, e.team_agents = list(channel), list(agents)
@@ -313,7 +420,12 @@ def run_team(task, content, solve, max_agents=4, rounds=1, parallel=4, on_event=
 
 
 def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revisions, wrap_up, channel, agents,
-              basis_lookups):
+              basis_lookups, engineer=None, engineer_at=None):
+    points = set(engineer_at or ENGINEER_POINTS) if engineer else set()
+    if not points:
+        engineer = None
+    eng = ENGINEER_NOTE if engineer else ""  # every role is told that a person is in the channel
+    eng_ask = eng + (ENGINEER_ASK if "questions" in points else "")  # and the members and answers may ask them
     files, request, post = _split(task, content)
     files = [dict(b) for b in files]
     for b in reversed(files):  # one cache point after the files: every agent reads them from the cache
@@ -365,16 +477,41 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
     read, act = (STAMP_READ, STAMP_READ + STAMP_ACT) if stamped else ("", "")
     lines_to = _lines_to if stamped else ASK_RE.findall
 
-    def say(rnd, who, text, kind, to=None, stamps=None):
+    def say(rnd, who, text, kind, to=None, stamps=None, extra=None):
         if to is None:  # a post is addressed to the agents its ASK lines name (with stamps, its DISPUTE lines too)
             to = sorted({t.lower() for t, _ in lines_to(text) if t.lower() in ids and t.lower() != who})
         with lock:
             msg = {"n": len(channel) + 1, "round": rnd, "from": who, "to": to, "kind": kind, "text": text.strip()}
             if stamps:
                 msg["stamps"] = stamps
+            msg.update(extra or {})
             channel.append(msg)
         emit({"type": "post", "msg": dict(msg)})
         return msg
+
+    shown = [0]  # the engineer is shown the posts since their last turn
+
+    def engineer_turn(rnd, point, to, questions=None, draft=None):
+        """The team waits for the engineer. Their reply is posted; a turn without a comment is kept as a hidden note."""
+        with lock:
+            new_posts = [dict(m) for m in channel[shown[0]:]]
+            whole = render_channel(channel)
+        emit({"type": "working", "agent": ENGINEER_ID, "kind": "engineer"})
+        t0 = time.monotonic()
+        try:
+            reply = (engineer(point, {"task": task.get("id"), "posts": new_posts, "channel": whole,
+                                      "questions": questions or [], "draft": draft}) or "").strip()
+        finally:
+            emit({"type": "idle", "agent": ENGINEER_ID, "kind": "engineer"})
+        took = {"point": point, "seconds": round(time.monotonic() - t0, 1)}
+        if reply:
+            msg = say(rnd, ENGINEER_ID, reply, "engineer", to=to, extra=took)
+        else:
+            msg = say(rnd, "harness", f"@engineer read the channel at the {point} point and made no comment.", "note",
+                      to=[], extra=dict(took, silent=True, hidden=True))
+        with lock:
+            shown[0] = len(channel)
+        return msg if reply else None
 
     def basis_says(rnd, role_text, kind, to=None):
         """A post by the code-basis engineer; with the library, its stamps are checked before anyone reads it."""
@@ -384,14 +521,17 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         text, report = check_stamps(text, u.get("library_seen"), basis_lookups)
         return say(rnd, CODE_BASIS_ID, text, kind, to, stamps=report)
 
-    # 1. code basis, 2. plan
+    # 1. code basis (and the engineer reads it), 2. plan
     basis_says(0, CODE_BASIS_ROLE, "basis")
-    plan_text = ask(LEAD_ROLE.format(n=max_agents), LEAD_ID, "plan")
+    if "basis" in points:
+        engineer_turn(0, "basis", [])
+    plan_text = ask(LEAD_ROLE.format(n=max_agents) + eng, LEAD_ID, "plan")
     parsed, cross = _parse_plan(plan_text, max_agents)
     agents.extend(parsed)
-    ids.update([a["id"] for a in agents] + [CODE_BASIS_ID])
+    ids.update([a["id"] for a in agents] + [CODE_BASIS_ID] + ([ENGINEER_ID] if "questions" in points else []))
     emit({"type": "plan", "agents": agents})
     roster = ", ".join(["@" + CODE_BASIS_ID] + ["@" + a["id"] for a in agents])
+    roster_ask = roster + (", and @engineer (a person: the engineer of record)" if "questions" in points else "")
     say(0, LEAD_ID, "Plan:\n" + "\n".join(f"- @{a['id']}: {a['member']}. {a['scope']}" for a in agents)
         + ("\nCross-checks:\n" + "\n".join(f"- {c}" for c in cross) if cross else ""), "plan")
 
@@ -418,8 +558,8 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
 
     # 3. members, in parallel; each post goes up as soon as its agent is done
     def member(a):
-        text = ask(MEMBER_ROLE.format(id=a["id"], member=a["member"], scope=a["scope"], roster=roster) + act,
-                   a["id"], "findings")
+        text = ask(MEMBER_ROLE.format(id=a["id"], member=a["member"], scope=a["scope"], roster=roster_ask) + act
+                   + eng_ask, a["id"], "findings")
         return say(1, a["id"], text, "findings")
     with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(agents)))) as pool:
         new = list(pool.map(member, agents))
@@ -432,20 +572,32 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         to = sorted({frm for frm, _ in qs[t]})
         if t == CODE_BASIS_ID:
             return basis_says(rnd, role + "\nYou are the code-basis engineer: answer from the documents and the adopted "
-                              "code.", "answer", to)
-        return say(rnd, t, ask(role + f"\nYour part: {role_of[t]['member']}." + act, t, "answer"), "answer", to)
+                              "code." + eng, "answer", to)
+        return say(rnd, t, ask(role + f"\nYour part: {role_of[t]['member']}." + act + eng_ask, t, "answer"), "answer", to)
+
+    def engineer_answers(qs, rnd):
+        """The questions addressed to @engineer go to the person, in one turn, before the agents answer theirs."""
+        asked = qs.pop(ENGINEER_ID, None)
+        if not asked:
+            return []
+        msg = engineer_turn(rnd, "questions", sorted({frm for frm, _ in asked}), questions=asked)
+        return [msg] if msg else []
     for r in range(rounds):
         qs = questions_in(new)
         if not qs or out_of_budget():
             break
+        new = engineer_answers(qs, 2 + r)
         targets = sorted(qs)
-        with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(targets)))) as pool:
-            new = list(pool.map(lambda t: answer(t, qs, 2 + r), targets))
+        if targets:
+            with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(targets)))) as pool:
+                new += list(pool.map(lambda t: answer(t, qs, 2 + r), targets))
     # a question or a DISPUTE still open to the code basis gets one more look-up post, so that nobody is left with a
     # recollection where the code text was in reach
     still_open = questions_in(new) if stamped else {}
     if CODE_BASIS_ID in still_open and not out_of_budget():
         answer(CODE_BASIS_ID, still_open, next_round())
+    if "questions" in points:  # questions to the engineer asked in the last round
+        engineer_answers(questions_in(new), next_round())
 
     # 5. the checker sends wrong parts back to their owners, then writes the answer that is graded
     final = None
@@ -453,10 +605,10 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         if out_of_budget():
             break
         text = ask(CHECKER_ROLE.format(then=CHECKER_SEND_BACK.format(roster=roster))
-                   + (read + CHECKER_STAMPS_SEND_BACK if stamped else ""), CHECKER_ID, "check", final=True)
+                   + (read + CHECKER_STAMPS_SEND_BACK if stamped else "") + eng, CHECKER_ID, "check", final=True)
         fixes = {}
         for target, fix in REVISE_RE.findall(text):
-            if target.lower() in ids:
+            if target.lower() in ids and target.lower() != ENGINEER_ID:
                 fixes.setdefault(target.lower(), []).append(fix.strip())
         if not fixes and not REVISE_RE.search(text):
             final = text  # nothing to fix: this is the answer
@@ -471,19 +623,32 @@ def _run_team(task, content, solve, max_agents, rounds, parallel, on_event, revi
         def revise(t, rnd=rnd, fixes=fixes):
             role = REVISION_ROLE.format(id=t, fixes="\n".join("- " + x for x in fixes[t]))
             if t == CODE_BASIS_ID:
-                return basis_says(rnd, role + "\nYour part: the code basis.", "revision", to=[CHECKER_ID])
-            out = ask(role + f"\nYour part: {role_of[t]['member']}." + read, t, "revision")
+                return basis_says(rnd, role + "\nYour part: the code basis." + eng, "revision", to=[CHECKER_ID])
+            out = ask(role + f"\nYour part: {role_of[t]['member']}." + read + eng, t, "revision")
             return say(rnd, t, out, "revision", to=[CHECKER_ID])
         with ThreadPoolExecutor(max_workers=max(1, min(parallel, len(fixes)))) as pool:
             list(pool.map(revise, sorted(fixes)))
     if final is None:
-        final = ask(CHECKER_ROLE.format(then=CHECKER_FINAL) + (read + CHECKER_STAMPS_FINAL if stamped else ""),
+        final = ask(CHECKER_ROLE.format(then=CHECKER_FINAL) + (read + CHECKER_STAMPS_FINAL if stamped else "") + eng,
                     CHECKER_ID, "final", final=True)
+    # the engineer signs the answer off, or comments on it and the checker writes it again
+    if "signoff" in points:
+        rnd = next_round()
+        # the draft stays out of the agents' view unless the engineer comments on it
+        draft = say(rnd, CHECKER_ID, final, "draft", to=[ENGINEER_ID], extra={"hidden": True})
+        if engineer_turn(rnd, "signoff", [CHECKER_ID], draft=final):
+            with lock:
+                draft.pop("hidden", None)
+            final = ask(CHECKER_ROLE.format(then=CHECKER_AFTER_SIGNOFF) + (read + CHECKER_STAMPS_FINAL if stamped else "")
+                        + eng, CHECKER_ID, "final", final=True)
     say(next_round(), CHECKER_ID, final, "final")
     sent_back = sum(1 for m in channel if m["kind"] == "revision")
-    note = (f"team of {len(agents)} agents + code basis + checker, {len(channel)} posts, {calls[0]} model calls"
+    eng_posts = sum(1 for m in channel if m["from"] == ENGINEER_ID)
+    posts = sum(1 for m in channel if not m.get("hidden"))
+    note = (f"team of {len(agents)} agents + code basis + checker, {posts} posts, {calls[0]} model calls"
             + (", code library on the code basis only" if stamped else "")
             + (f", {sent_back} part(s) sent back and revised" if sent_back else "")
+            + (f", engineer of record in the channel ({eng_posts} post(s))" if engineer else "")
             + (", stopped early at the budget" if stopped else ""))
     return final, usage, trace, note, channel, agents
 
@@ -508,24 +673,28 @@ def _fmt(text):
 
 
 def render_html(channel, title, subtitle=""):
-    """A self-contained chat-style page of one team trial: who posted what, in order, with @mentions marked."""
+    """A self-contained chat-style page of one team trial: who posted what, in order, with @mentions marked. The
+    engineer's turns without a comment show as notes; a draft answer nobody commented on is left out."""
+    channel = [m for m in channel if not (m.get("hidden") and not m.get("silent"))]
     who = []
     for m in channel:
         if m["from"] not in who:
             who.append(m["from"])
     color = {w: COLORS[i % len(COLORS)] for i, w in enumerate(who)}
     kinds = {"basis": "code basis", "plan": "plan", "findings": "findings", "answer": "answer",
-             "review": "sent back", "revision": "revision", "note": "note", "final": "final answer"}
+             "review": "sent back", "revision": "revision", "note": "note", "final": "final answer",
+             "engineer": "engineer of record", "draft": "draft answer"}
     rows = []
     for m in channel:
         c = color[m["from"]]
         to = (" → " + ", ".join("@" + t for t in m["to"])) if m.get("to") else ""
+        took = f" · {m['point']} point, {m['seconds']:.0f} s" if m.get("point") and m.get("seconds") is not None else ""
         rows.append(
-            f'<article class="msg{" final" if m["kind"] == "final" else ""}">'
+            f'<article class="msg{" final" if m["kind"] == "final" else ""}{" human" if m["from"] == ENGINEER_ID else ""}">'
             f'<div class="av" style="background:{c}">{_initials(m["from"])}</div>'
             f'<div class="body"><header><b>@{html.escape(m["from"])}</b>'
-            f'<span class="meta">{kinds.get(m["kind"], m["kind"])} · round {m["round"]}{html.escape(to)}</span></header>'
-            f'<pre>{_fmt(m["text"])}</pre></div></article>')
+            f'<span class="meta">{kinds.get(m["kind"], m["kind"])} · round {m["round"]}{html.escape(to + took)}</span>'
+            f'</header><pre>{_fmt(m["text"])}</pre></div></article>')
     members = "".join(f'<li><span class="dot" style="background:{color[w]}"></span>@{html.escape(w)}</li>' for w in who)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title>
@@ -544,7 +713,7 @@ aside ul {{ list-style:none; padding:0; margin:0 }} aside li {{ display:flex; ga
 main {{ flex:1; min-width:0; padding:20px max(16px, 3vw) }}
 main > h2 {{ margin:0 0 4px; font-size:18px }} main > p {{ margin:0 0 18px; color:var(--muted) }}
 .msg {{ display:flex; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px }}
-.msg.final {{ background:var(--final) }}
+.msg.final {{ background:var(--final) }} .msg.human {{ border:2px solid var(--askink) }}
 .av {{ width:36px; height:36px; flex:none; border-radius:8px; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px }}
 .body {{ min-width:0; flex:1 }} header {{ display:flex; flex-wrap:wrap; gap:8px; align-items:baseline }}
 .meta {{ color:var(--muted); font-size:12px }}

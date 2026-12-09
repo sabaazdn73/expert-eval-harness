@@ -26,7 +26,7 @@ from harness import team
 from harness import live
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HARNESS_VERSION = "2026-12-06 (team review mode, code library on the code basis with checked stamps; batch runs at half price; separate Claude/Google budgets, second grader, adjudication, preflight)"
+HARNESS_VERSION = "2026-12-09 (team review mode, code library on the code basis with checked stamps, engineer of record in the channel; batch runs at half price; separate Claude/Google budgets, second grader, adjudication, preflight)"
 SYSTEM = ("You are an expert answering a professional task. Work carefully, state assumptions, "
           "and do not invent facts, standards or citations. If the task's premise or figures are wrong "
           "or inconsistent, say so instead of forcing an answer.")
@@ -455,6 +455,20 @@ def _batched_trial(a, task, model):
             and not getattr(a, "model_library", False))
 
 
+def _engineer_points(a):
+    """--team-engineer-at as a list of points; stops on a point that does not exist."""
+    pts = [p.strip() for p in str(getattr(a, "team_engineer_at", "") or "").split(",") if p.strip()]
+    if getattr(a, "team_engineer", None) and (not pts or any(p not in team.ENGINEER_POINTS for p in pts)):
+        sys.exit("--team-engineer-at takes " + ", ".join(team.ENGINEER_POINTS) + ", comma-separated")
+    return pts
+
+
+def _engineer_signoff(a):
+    """With the engineer at the signoff point, a team trial can make one more model call (the answer written again)."""
+    eng = getattr(a, "team_engineer", None)
+    return isinstance(eng, str) and bool(eng) and "signoff" in str(getattr(a, "team_engineer_at", "") or "")
+
+
 def estimate_cost(tasks, ks, judges, a):
     """Low and high estimate (USD) of a run, by provider and by model, before it starts. Model trials: the first
     trial of each (task, model) writes the prompt to the cache (Claude, 1-hour rate), later ones read it; Gemini is
@@ -503,7 +517,7 @@ def estimate_cost(tasks, ks, judges, a):
                     # every agent reads the same files (from the cache after the first) and writes its own post;
                     # roughly one trial's cost per agent call, a little less for the short posts
                     cost *= team.call_count(a.team_agents, a.team_rounds, a.team_revisions,
-                                            a.team_library == "code-basis") * (0.5 if side == "low" else 1.0)
+                                            a.team_library == "code-basis", _engineer_signoff(a)) * (0.5 if side == "low" else 1.0)
                 add(m, side, cost)
             # gradings: every trial of every model is graded by every judge
             answer_tok = min(out, 12000)  # the graded text is the answer, not the thinking
@@ -698,7 +712,20 @@ def cmd_run(a):
         sys.exit("--team and --batch do not go together: the agents of a team answer one after another")
     if a.live and not a.team:
         sys.exit("--live shows the conversations of a team: add --team")
-    per_trial = team.call_count(a.team_agents, a.team_rounds, a.team_revisions, basis_only) if a.team else 1
+    eng_at = _engineer_points(a)  # --team-engineer: the points where the team waits for the engineer of record
+    if a.team_engineer:
+        if not a.team:
+            sys.exit("--team-engineer puts the engineer of record in a team's channel: add --team")
+        if a.team_engineer != "live":
+            try:
+                team.scripted_engineer(a.team_engineer)  # read the script now, before any paid call
+            except (OSError, ValueError) as e:
+                sys.exit(f"--team-engineer: live, or a JSON file of the engineer's posts ({e})")
+        elif a.parallel > 1:
+            print("--team-engineer live: trials run one at a time, so that you answer one channel at a time")
+            a.parallel = 1
+    per_trial = team.call_count(a.team_agents, a.team_rounds, a.team_revisions, basis_only,
+                                _engineer_signoff(a)) if a.team else 1
     trials = len(task_dirs) * sum(ks.values())
     planned = trials * per_trial
     print(f"{len(task_dirs)} tasks; trials per task: " + ", ".join(f"{m} x{ks[m]}" for m in a.models)
@@ -905,11 +932,16 @@ def cmd_run(a):
                         return False
                     except api.BudgetExceeded:
                         return True
+                eng = None  # the engineer of record: the person at this terminal, or the same script for every trial
+                if a.team_engineer == "live":
+                    eng = team.terminal_engineer(f"{task['id']}, {model}, trial {trial + 1}")
+                elif a.team_engineer:
+                    eng = team.scripted_engineer(a.team_engineer)
                 board.state(cname, "working")
                 text, usage, mtrace, note, channel, agents = team.run_team(
                     task, content, agent, max_agents=a.team_agents, rounds=a.team_rounds, parallel=a.team_parallel,
                     on_event=lambda e: board.event(cname, e), revisions=a.team_revisions, wrap_up=over_budget,
-                    basis_lookups=a.team_lookups if basis_only else None)
+                    basis_lookups=a.team_lookups if basis_only else None, engineer=eng, engineer_at=eng_at)
                 save_channel(cname, task, model, trial, agents, channel, note)
                 team_info = {"agents": [x["id"] for x in agents], "posts": len(channel),
                              "asks": sum(len(team.ASK_RE.findall(m["text"])) for m in channel),
@@ -918,6 +950,8 @@ def cmd_run(a):
                 if basis_only:
                     team_info["disputes"] = sum(len(team.DISPUTE_RE.findall(m["text"])) for m in channel)
                     team_info["stamps"] = team.stamp_totals(channel)
+                if eng:
+                    team_info["engineer"] = team.engineer_totals(channel)
             else:
                 text, usage, mtrace, note = solve(task, content, model, trial)
         except Exception as e:  # one failed trial must not stop the run
@@ -1041,7 +1075,9 @@ def cmd_run(a):
             "judge": judge_model, "judges": judges, "consensus": a.consensus, "ref_library": bool(lib),
             "sandbox": a.sandbox, "batch": bool(a.batch), "batch_ids": api.batch_ids(),
             "team": dict({"agents": a.team_agents, "rounds": a.team_rounds, "revisions": a.team_revisions},
-                         **({"library": "code-basis", "lookups": a.team_lookups} if basis_only else {})) if a.team else None,
+                         **({"library": "code-basis", "lookups": a.team_lookups} if basis_only else {}),
+                         **({"engineer": "live" if a.team_engineer == "live" else "scripted", "engineer_at": eng_at}
+                            if a.team_engineer else {})) if a.team else None,
             "tasks": [os.path.basename(d) for d in task_dirs], "budgets": budgets,
             "task_sha256": {t: task_fingerprint(tk) for t, tk in tasks_by_id.items()},
             "harness_version": HARNESS_VERSION, "started": started,
@@ -1156,6 +1192,8 @@ def write_report(path):
                 f"questions, {meta['team'].get('revisions', 0)} cycle(s) of revisions, conversations in channels/"
                 + (f", code library held by the code-basis agent only ({meta['team']['lookups']} look-ups a post, "
                    "its stamps checked)" if meta["team"].get("library") else "")
+                + (f", engineer of record in the channel ({meta['team']['engineer']}, at "
+                   + ", ".join(meta["team"].get("engineer_at") or []) + ")" if meta["team"].get("engineer") else "")
                 if meta.get("team") else ""), ""]
     adj = load_adjudications(path)
     final = apply_adjudications(rows, adj)
@@ -1578,6 +1616,15 @@ def main():
     s.add_argument("--team-lookups", type=int, default=16,
                    help="--team-library code-basis: library look-ups the code-basis engineer may make in one post "
                         "(default 16), so it writes its post before its tool turns run out")
+    s.add_argument("--team-engineer", metavar="live|FILE",
+                   help="--team: the engineer of record joins the channel as @engineer. live: the run waits at each "
+                        "point and you type the post in this terminal (trials then run one at a time). FILE: a JSON "
+                        "file of fixed posts, {\"basis\": ..., \"questions\": [...], \"signoff\": ...}, the same "
+                        "for every trial")
+    s.add_argument("--team-engineer-at", default=",".join(team.ENGINEER_POINTS),
+                   help="--team-engineer: where the team waits for the engineer, comma-separated: basis (after the "
+                        "code basis is posted), questions (when an agent writes ASK @engineer), signoff (before the "
+                        "checker's answer is final). Default: all three")
     s.add_argument("--live", action="store_true",
                    help="--team: open a page in the browser that shows the agents' conversations as they happen")
     s.add_argument("--live-port", type=int, default=8765, help="--live: port on this computer (127.0.0.1) for the page")

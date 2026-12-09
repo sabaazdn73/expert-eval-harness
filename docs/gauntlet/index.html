@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Review Gauntlet</title>
+<meta name="description" content="42 attempts by four AI models on six expert structural review tasks, each stamped approved, rejected or no answer, with the code book closed or open.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+[hidden]{display:none!important}
+img{max-width:100%}
+/* VOICE work: a public showcase of evaluation results, played as a game
+   IDEA a plan-check table: each attempt is a numbered submittal that gets the reviewer's stamp
+   PICTURE 42 numbered submittals in six rounds, stamped Approved, Rejected or No answer, re-stamped when the code book opens
+   COLOUR drafting white or CAD model-space grey; plot ink; stamp red, approval green, dimension cyan
+   TYPE Barlow Condensed (highway-sign grotesk) for numbers and stamps + Barlow for text
+   LAYOUT laptop: title and live count across the top, rounds full width, then gates and notes in two columns; phone: title, count, sticky switch, four cards a row */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b2028);--card:light-dark(#ffffff,#222933);--ink:light-dark(#141b24,#e8edf2);--muted:light-dark(#566170,#9ea9b6);--edge:light-dark(#cdd4dc,#3a4350);--track:light-dark(#e3e8ed,#333b47);--red:light-dark(#c8102e,#ff6474);--green:light-dark(#0b7a4b,#43d68c);--cyan:light-dark(#0a6f8f,#48c6e3);--grey:light-dark(#6b7685,#929dab);--hi:light-dark(#b07800,#ffd24d);--cond:'Barlow Condensed','Arial Narrow','Roboto Condensed',sans-serif;--text:'Barlow','Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);margin:0;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+a{color:var(--cyan);text-underline-offset:3px}
+button{font-family:var(--text);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+h1{font:700 clamp(44px,6vw,68px)/1 var(--cond);letter-spacing:-.01em;margin:0 0 12px}
+.deck{font-size:18px;max-width:36em;margin:0}
+.count{border:1.5px solid var(--ink);padding:14px 18px 16px}
+.count .lab{font-size:15px;color:var(--muted)}
+.big{font:700 clamp(64px,9vw,104px)/.95 var(--cond);font-variant-numeric:tabular-nums}
+.big small{font:600 24px var(--cond);color:var(--muted)}
+.runnote{font-size:14px;color:var(--muted);margin:6px 0 0}
+.board{padding-top:0}
+.tools{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--edge);padding-block:10px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg button{font-weight:600;font-size:15px;padding:9px 14px;border:0;background:transparent;color:var(--ink);min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ghost{font-weight:500;font-size:15px;border:1px solid var(--edge);background:transparent;color:var(--ink);padding:9px 14px;border-radius:3px;min-height:44px}
+.mini{font:600 20px var(--cond);margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted);align-items:center;margin:14px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.st{position:absolute;left:50%;top:61%;transform:translate(-50%,-50%) rotate(-7deg);font:700 13px/1 var(--cond);letter-spacing:.06em;padding:5px 6px 4px;border:3px double currentColor;border-radius:4px;white-space:nowrap;background:color-mix(in srgb,var(--card) 82%,transparent);pointer-events:none}
+.st:empty{display:none}
+.st.ok{color:var(--green)}.st.no{color:var(--red)}.st.na{color:var(--grey)}
+.legend .st{position:static;transform:rotate(-6deg);background:none}
+.st.go{animation:thunk .16s ease-out both}
+@keyframes thunk{from{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.7)}to{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}}
+.round{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px 28px;padding-block:22px;border-bottom:1px solid var(--edge)}
+.rn{font:600 16px var(--cond);color:var(--muted)}
+.rh h3{font:700 25px/1.08 var(--cond);margin:2px 0 6px}
+.rh p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.tally{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink)!important}
+.tally .ap{font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-content:start}
+.card{position:relative;border:1px solid var(--edge);background:var(--card);border-radius:3px;padding:8px 8px 10px;min-height:146px;display:flex;overflow:hidden;transition:opacity .2s}
+.body{display:flex;flex-direction:column;gap:1px;width:100%;transition:opacity .2s}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.bib{font:700 20px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr,.fam{font-size:13px;color:var(--muted)}
+.fam{margin-top:6px;line-height:1.2;white-space:nowrap}
+.mod{font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap}
+.sbar{position:relative;height:6px;background:var(--track);margin-top:auto}
+.sbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.sbar b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--cyan)}
+.pts{font-size:13px;font-variant-numeric:tabular-nums;margin-top:5px;white-space:nowrap}
+.card.ok{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.card.out .body{opacity:.5}
+.card.dim{opacity:.18}
+.lower{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+h2{font:700 clamp(28px,3.2vw,36px)/1.08 var(--cond);margin:0 0 10px}
+.lower h3{font:700 22px var(--cond);margin:22px 0 6px}
+.sub,.how{font-size:15px;color:var(--muted)}
+.sub{margin:0 0 16px}
+.how{margin:0 0 10px}
+.gates{display:grid;gap:8px}
+.grow{display:grid;grid-template-columns:minmax(0,170px) repeat(6,minmax(28px,40px)) auto;gap:6px;align-items:center}
+.ghead{font:600 15px var(--cond);color:var(--muted);text-align:center}
+.gname{font-weight:600;font-size:15px;text-align:left;border:1px solid var(--edge);background:transparent;color:var(--ink);padding:8px 10px;border-radius:3px;min-height:44px}
+.gname[aria-pressed=true]{border-color:var(--hi);box-shadow:inset 0 0 0 1px var(--hi)}
+.gate{height:38px;display:grid;place-items:center;font:700 19px var(--cond);border-radius:3px;border:1px solid var(--edge)}
+.gate.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);border-color:var(--green)}
+.gate.no{background:color-mix(in srgb,var(--red) 9%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.gate.na{color:var(--grey);border-style:dashed}
+.clr{font:600 17px var(--cond);white-space:nowrap;padding-left:6px}
+.notes{margin:0;padding-left:20px}
+.notes li{margin-bottom:10px}
+.tblock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5px;background:var(--ink);border:1.5px solid var(--ink)}
+.tblock div{background:var(--bg);padding:10px 14px;font-size:15px}
+.tblock span{display:block;font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(min-width:1000px){.st{font-size:15px}}
+@media(max-width:900px){.round{grid-template-columns:1fr}.lower{grid-template-columns:1fr}}
+@media(max-width:700px){.head{grid-template-columns:1fr}.tblock{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.deck{font-size:17px}.seg button,.ghost{padding:9px 11px}.card{min-height:150px;padding:7px 7px 9px}.bib{font-size:18px}.mod{font-size:14px}.st{letter-spacing:.03em;padding:4px 5px 3px}}
+@media(max-width:440px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.grow{grid-template-columns:repeat(6,minmax(0,1fr)) auto}.gname{grid-column:1/-1}.ghead .gn{display:none}}
+@media(prefers-reduced-motion:reduce){.st.go{animation:none}.card,.body{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap head">
+  <div>
+    <h1>Review Gauntlet</h1>
+    <p class="deck">Four AI models, six expert structural review tasks, 42 numbered attempts. Every attempt gets the reviewer’s stamp. With the code book closed, none survives; with it open, 13 do.</p>
+  </div>
+  <div class="count" id="countbox">
+    <div class="lab">Still standing</div>
+    <div class="big"><span id="alive">0</span> <small>of 42</small></div>
+    <p class="runnote" id="runnote"></p>
+  </div>
+</div></header>
+
+<main class="band board"><div class="wrap">
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Code book"><button data-mode="closed" aria-pressed="true">Code book closed</button><button data-mode="open" aria-pressed="false">Code book open</button></div>
+    <button class="ghost" id="again">Stamp again</button>
+    <span class="mini" id="mini" hidden></span>
+  </div>
+  <p class="legend"><span><b class="st ok">APPROVED</b> score reached the pass line, every required item earned</span><span><b class="st no">REJECTED</b> below the line</span><span><b class="st na">NO ANSWER</b> ended without a final review</span><span>Blue tick: pass line. T1, T2: first and second attempt.</span></p>
+  <div id="rounds"></div>
+  <p class="sr" aria-live="polite" id="live"></p>
+</div></main>
+
+<section class="band"><div class="wrap lower">
+  <div>
+    <h2 id="gh"></h2>
+    <p class="sub">A round is cleared when at least one of the model’s attempts is approved. Select a model to light up its attempts above.</p>
+    <div class="gates" id="gates"></div>
+  </div>
+  <div>
+    <h2>What the stamps say</h2>
+    <ul class="notes" id="notes"></ul>
+    <h3>How it was judged</h3>
+    <p class="how">Each task is a review package built from realistic structural project documents: drawings, calculations and a draft review to check. The answer keys were computed in scripts.</p>
+    <p class="how">An attempt is approved when its score reaches the task’s pass line and it earns every required item. Two graders from different model families, Claude Opus 5.5 and Gemini 4 Argon, agreed on approved or rejected for every answered attempt.</p>
+    <p class="how">Claude Haiku 5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash had two attempts per task; Gemini 4 Argon had one. <a href="https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md">Full results and method on GitHub</a></p>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap tblock">
+  <div><span>Project</span>Expert structural review, AI evaluation</div>
+  <div><span>Contents</span>6 tasks, 4 models, 42 attempts per run</div>
+  <div><span>Runs</span>4 and 5 November 2026</div>
+  <div><span>Graders</span>Claude Opus 5.5 and Gemini 4 Argon</div>
+  <div><span>Prepared by</span>Saba Azadegan, independent researcher and developer</div>
+  <div><span>Source</span><a href="https://github.com/sabaazdn73/expert-eval-harness">expert-eval-harness on GitHub</a></div>
+</div></footer>
+
+<script>
+{
+const M=[{id:'haiku',fam:'Claude',name:'Haiku 5.5',n:2},{id:'sonnet',fam:'Claude',name:'Sonnet 5.5',n:2},{id:'flash',fam:'Gemini',name:'3.8 Flash',n:2},{id:'argon',fam:'Gemini',name:'4 Argon',n:1}];
+const T=[
+ {k:'t5',name:'Special shear walls (Utah)',pass:11,max:14,brief:'A permit resubmittal of six special shear walls: drawings, lateral calculation and analysis output, with an addendum and an email thread.'},
+ {k:'t1',name:'Precast screen panel connections',pass:10,max:13,brief:'A precast supplier’s connection calculation submittal, with a junior engineer’s draft review.'},
+ {k:'t2',name:'Skybridge sliding bearing',pass:9,max:12,brief:'A deferred submittal on the bearing movement of a pedestrian bridge between two buildings, with the draft review.',url:'https://github.com/sabaazdn73/expert-eval-harness/tree/main/tasks/m1-t2-skybridge-sliding-bearing'},
+ {k:'t3',name:'Concrete mixture submittals',pass:11,max:14,brief:'Three concrete mixture submittals and the cost of the decision, with the draft review.'},
+ {k:'t4',name:'Core wall joint RFI',pass:8,max:10,brief:'A contractor’s RFI on the dowels at a deck-to-core-wall joint, with the draft response.'},
+ {k:'t6',name:'Egress stair sliding seat',pass:9,max:12,brief:'A precast stair supplier’s calculation for a sliding seat, with the draft review.'}];
+const N=null;
+const S={
+ closed:{t5:[[2,0],[7,7],[N,N],[8]],t1:[[3,3],[3,4],[4,4],[6]],t2:[[5,4],[5,4],[2,2],[3]],t3:[[7,7],[7,8],[6,6],[7]],t4:[[4,5],[7,7],[6,6],[5]],t6:[[4,3],[1,3],[2,0],[N]]},
+ open:{t5:[[8,6],[N,N],[N,N],[N]],t1:[[7,4],[9,11],[N,N],[10]],t2:[[3,11],[11,11],[N,11],[12]],t3:[[7,8],[6,8],[13,12],[14]],t4:[[4,7],[6,6],[6,6],[5]],t6:[[10,7],[12,12],[N,3],[N]]}};
+const RUN={closed:'Run of 4 November 2026. The models had the project documents and a sandbox to run code, but not the code text.',open:'Run of 5 November 2026. Same tasks and sandbox, plus the code text the tasks cite as look-up tools.'};
+const NOTES={
+ closed:['0 of 42 attempts were approved, and 3 ended with no answer.','The arithmetic held: all 70 computation items on a given method were right.','What failed was choosing the rule that governs and the code edition in force.'],
+ open:['13 of 42 attempts were approved once the code text the tasks cite was in reach as look-up tools.','Look-ups spend the same 40-turn budget, so attempts with no answer rose from 3 to 10.','Two tasks still had no approved attempt, although the code book held exactly the sources they cite.']};
+const WORD={ok:'APPROVED',no:'REJECTED',na:'NO ANSWER'},SAY={ok:'approved',no:'rejected',na:'no answer'},GATE={ok:'cleared',no:'rejected',na:'no answer'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+let mode='closed',focus=null,timers=[],bib=0;
+$('#rounds').innerHTML=T.map((t,ti)=>{
+ const cs=M.map((m,mi)=>Array.from({length:m.n},(x,k)=>{bib++;return `<div class="card" role="img" data-t="${ti}" data-mi="${mi}" data-k="${k}" data-m="${m.id}"><div class="body"><div class="top"><span class="bib">No.&nbsp;${String(bib).padStart(2,'0')}</span></div><div class="fam">${m.fam}, T${k+1}</div><div class="mod">${m.name}</div><div class="sbar"><i></i><b style="left:${t.pass/t.max*100}%"></b></div><div class="pts"></div></div><b class="st"></b></div>`}).join('')).join('');
+ return `<section class="round"><div class="rh"><div class="rn">Round ${ti+1}</div><h3>${t.name}</h3><p>${t.brief}${t.url?` <a href="${t.url}">Open this public task</a>`:''}</p><p class="tally"><span>Pass line ${t.pass} of ${t.max}</span><span class="ap" id="ap${ti}"></span></p></div><div class="cards">${cs}</div></section>`}).join('');
+const cards=[...document.querySelectorAll('.card')].map((el,i)=>({el,i,ti:+el.dataset.t,mi:+el.dataset.mi,k:+el.dataset.k}));
+function verdict(c){const t=T[c.ti],v=S[mode][t.k][c.mi][c.k];return {v,r:v===N?'na':v>=t.pass?'ok':'no'}}
+function setCount(n){$('#alive').textContent=n;$('#mini').textContent=`${n} of 42 standing`}
+function paint(animate){
+ timers.forEach(clearTimeout);timers=[];
+ const total=cards.filter(c=>verdict(c).r==='ok').length;let alive=0,last=0;
+ setCount(animate?0:total);
+ cards.forEach(c=>{
+  const t=T[c.ti],m=M[c.mi],{v,r}=verdict(c),st=c.el.querySelector('.st');
+  c.el.querySelector('.sbar i').style.width=v===N?'0':(v/t.max*100)+'%';
+  c.el.querySelector('.pts').textContent=v===N?'No answer':`${v}/${t.max}`;
+  c.el.setAttribute('aria-label',`No. ${c.i+1}, ${m.fam} ${m.name}, attempt ${c.k+1}: ${v===N?'no answer':v+' of '+t.max+', pass line '+t.pass}, ${SAY[r]}`);
+  const show=()=>{st.textContent=WORD[r];st.className='st '+r+(animate?' go':'');c.el.classList.toggle('ok',r==='ok');c.el.classList.toggle('out',r!=='ok');if(animate&&r==='ok')setCount(++alive)};
+  if(animate){st.textContent='';st.className='st';c.el.classList.remove('ok','out');last=c.i*38+c.ti*150;timers.push(setTimeout(show,last))}else show();
+ });
+ if(animate)timers.push(setTimeout(()=>setCount(total),last+220));
+ T.forEach((t,ti)=>{$('#ap'+ti).textContent=`${cards.filter(c=>c.ti===ti&&verdict(c).r==='ok').length} of 7 approved`});
+ $('#runnote').textContent=RUN[mode];
+ $('#live').textContent=`${total} of 42 attempts approved with the code book ${mode}.`;
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ $('#notes').innerHTML=NOTES[mode].map(s=>`<li>${s}</li>`).join('');
+ gates();
+}
+function gates(){
+ const rows=M.map((m,mi)=>{let cl=0;const g=T.map((t,ti)=>{const rs=cards.filter(c=>c.ti===ti&&c.mi===mi).map(c=>verdict(c).r);const r=rs.includes('ok')?'ok':rs.every(x=>x==='na')?'na':'no';if(r==='ok')cl++;return `<span class="gate ${r}" title="Round ${ti+1}, ${t.name}: ${GATE[r]}" aria-label="Round ${ti+1}: ${GATE[r]}">${r==='ok'?'✓':r==='no'?'✕':'–'}</span>`}).join('');
+  return `<div class="grow"><button class="gname" data-m="${m.id}" aria-pressed="${focus===m.id}">${m.fam} ${m.name}</button>${g}<span class="clr">${cl} of 6</span></div>`}).join('');
+ $('#gates').innerHTML=`<div class="grow ghead" aria-hidden="true"><span class="gn"></span>${T.map((t,ti)=>`<span title="${t.name}">${ti+1}</span>`).join('')}<span class="clr">Cleared</span></div>`+rows;
+ $('#gh').textContent=mode==='closed'?'No model cleared a single round with the code book closed.':'No model cleared all six rounds, even with the code book open.';
+}
+function applyFocus(){cards.forEach(c=>c.el.classList.toggle('dim',!!focus&&M[c.mi].id!==focus));document.querySelectorAll('.gname').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===focus)))}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{if(mode!==b.dataset.mode){mode=b.dataset.mode;paint(!reduce);applyFocus()}}));
+$('#again').addEventListener('click',()=>paint(!reduce));
+$('#gates').addEventListener('click',e=>{const b=e.target.closest('.gname');if(!b)return;focus=focus===b.dataset.m?null:b.dataset.m;applyFocus()});
+const io=new IntersectionObserver(es=>{$('#mini').hidden=es[0].isIntersecting});
+io.observe($('#countbox'));
+paint(false);
+}
+</script>
+</body>
+</html>

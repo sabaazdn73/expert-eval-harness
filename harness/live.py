@@ -151,6 +151,7 @@ main { flex:1; min-width:0; display:flex; flex-direction:column; min-height:0 }
 #feed { flex:1; overflow-y:auto; padding:14px 22px 8px }
 .msg { display:flex; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px }
 .msg.final { background:var(--final) }
+.msg.human { border:2px solid var(--askink) }
 .msg.new { animation:arrive .5s ease-out }
 @keyframes arrive { from { opacity:0; transform:translateY(6px) } }
 .av { width:36px; height:36px; flex:none; border-radius:8px; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px }
@@ -176,9 +177,9 @@ pre { white-space:pre-wrap; word-wrap:break-word; margin:6px 0 0; font:13px/1.5 
 const COLORS = ["#2f6f62", "#7a4fb0", "#b5562e", "#2f5d8a", "#8a6d1f", "#a03f6b", "#3f7f2f", "#5a5f6b"];
 const DOING = {basis: "is settling the code basis", plan: "is splitting the review", findings: "is checking its part",
   answer: "is answering a question", check: "is checking the team's work", revision: "is fixing its part",
-  final: "is writing the team's answer"};
+  final: "is writing the team's answer", engineer: "(the engineer of record) is reading the channel"};
 const KIND = {basis: "code basis", plan: "plan", findings: "findings", answer: "answer", review: "sent back",
-  revision: "revision", note: "note", final: "final answer"};
+  revision: "revision", note: "note", final: "final answer", engineer: "engineer of record", draft: "draft answer"};
 let data = null, sel = null, shown = {key: null, n: 0}, seen = {}, lost = false, chosen = false;
 
 function esc(s) { return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
@@ -245,7 +246,7 @@ function renderChannel() {
     if (shown.n === 0) feed.innerHTML = "";
     t.posts.slice(shown.n).forEach(m => {
       const a = document.createElement("article");
-      a.className = "msg" + (m.kind === "final" ? " final" : "") + (shown.n ? " new" : "");
+      a.className = "msg" + (m.kind === "final" ? " final" : "") + (m.from === "engineer" ? " human" : "") + (shown.n ? " new" : "");
       const to = m.to && m.to.length ? " → " + m.to.map(x => "@" + x).join(", ") : "";
       a.innerHTML = `<div class="av" style="background:${col[m.from] || COLORS[7]}">${esc(initials(m.from))}</div><div class="body"><header><b>@${esc(m.from)}</b><span class="meta">${KIND[m.kind] || m.kind} · round ${m.round}${esc(to)}</span></header><pre>${fmt(m.text)}</pre></div>`;
       feed.appendChild(a);

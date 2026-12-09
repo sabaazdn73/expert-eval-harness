@@ -1215,3 +1215,137 @@ class TeamBudget(unittest.TestCase):
         with self.assertRaises(api.APIError) as ctx:
             team.run_team({"id": "t", "prompt_text": "Q"}, [{"type": "text", "text": "Q"}], solve)
         self.assertEqual([m["kind"] for m in ctx.exception.team_channel], ["basis"])
+
+
+class TeamEngineer(unittest.TestCase):
+    """--team-engineer: the engineer of record reads the code basis, answers the agents' questions and signs off."""
+
+    PLAN = ('```json\n{"agents": [{"id": "bearing", "member": "sliding bearing", "scope": "travel"},'
+            ' {"id": "anchor", "member": "anchor rods", "scope": "uplift"}]}\n```')
+
+    def solver(self):
+        roles = []
+
+        def solve(cx, sfx):
+            role = cx[-1]["text"]
+            roles.append((sfx, role, next(b["text"] for b in cx if b.get("text", "").startswith("<channel>"))))
+            if "code-basis engineer on a structural review team" in role:
+                return "IBC 2021 as adopted by Utah; ASCE 7-16. (S-001 p.1)", {}, [], ""
+            if "You lead" in role:
+                return self.PLAN, {}, [], ""
+            if "These questions were addressed to you" in role:
+                return "Uplift 12 kips.", {}, [], ""
+            if "You are the bearing agent" in role:
+                return "FINDINGS: travel 5.0 in.\nASK @engineer: which ASCE 7 edition governs?\nASK @anchor: uplift?", {}, [], ""
+            if "You are the anchor agent" in role:
+                return "FINDINGS: anchors fine.", {}, [], ""
+            if "commented on" in role:
+                return "Final after the engineer.\n```json\n{\"verdict\": \"revise\"}\n```", {}, [], ""
+            if "checking engineer" in role:
+                return "Draft.\n```json\n{\"verdict\": \"ok\"}\n```", {}, [], ""
+            raise AssertionError(role)
+        return solve, roles
+
+    def test_engineer_reads_the_basis_answers_questions_and_signs_off(self):
+        from harness import team
+        solve, roles = self.solver()
+        turns = []
+
+        def engineer(point, info):
+            turns.append((point, info))
+            return {"basis": "ASCE 7-22 governs here: the city adopted IBC 2024.",
+                    "questions": "ASCE 7-22, with the Utah amendments.",
+                    "signoff": "Recheck the travel at the MCE displacement."}[point]
+        final, usage, trace, note, channel, agents = team.run_team(
+            {"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}], solve, engineer=engineer)
+        self.assertEqual([p for p, _ in turns], ["basis", "questions", "signoff"])
+        self.assertEqual(turns[1][1]["questions"], [("bearing", "which ASCE 7 edition governs?")])
+        self.assertIn("Draft.", turns[2][1]["draft"])
+        self.assertEqual([(m["from"], m["kind"]) for m in channel],
+                         [("code-basis", "basis"), ("engineer", "engineer"), ("lead", "plan"), ("bearing", "findings"),
+                          ("anchor", "findings"), ("engineer", "engineer"), ("anchor", "answer"), ("checker", "draft"),
+                          ("engineer", "engineer"), ("checker", "final")])
+        self.assertEqual(channel[5]["to"], ["bearing"])
+        self.assertIn("Final after the engineer.", final)  # the answer written again after the comment is graded
+        self.assertIn("engineer of record in the channel (3 post(s))", note)
+        lead = next(r for s, r, _ in roles if s == "team-lead")
+        self.assertIn("@engineer, the engineer of record", lead)
+        self.assertIn("ASK @engineer", next(r for s, r, _ in roles if s == "team-bearing"))
+        self.assertIn("ASCE 7-22 governs here", next(c for s, _, c in roles if s == "team-lead"))  # read before the plan
+        tot = team.engineer_totals(channel)
+        self.assertEqual((tot["turns"], tot["posts"], tot["at"], tot["asked"]),
+                         (3, 3, {"basis": 1, "questions": 1, "signoff": 1}, 1))
+        self.assertLessEqual(len(roles), team.call_count(2, 1, 1, signoff=True))
+
+    def test_turns_without_a_comment_stay_out_of_the_agents_view(self):
+        from harness import team
+        solve, roles = self.solver()
+        final, usage, trace, note, channel, agents = team.run_team(
+            {"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}], solve,
+            engineer=lambda point, info: "")
+        self.assertIn("Draft.", final)  # signed off without a comment: the draft is the answer
+        self.assertFalse(any(m["from"] == "engineer" for m in channel))
+        for s, r, seen in roles:
+            self.assertNotIn("made no comment", seen)
+            self.assertNotIn("· draft ·", seen)
+        tot = team.engineer_totals(channel)
+        self.assertEqual((tot["turns"], tot["posts"]), (3, 0))  # basis, the question, signoff
+        page = team.render_html(channel, "t")
+        self.assertIn("made no comment", page)
+        self.assertNotIn("draft answer", page)
+
+    def test_points_limit_where_the_team_waits(self):
+        from harness import team
+        solve, roles = self.solver()
+        turns = []
+        final, usage, trace, note, channel, agents = team.run_team(
+            {"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}], solve,
+            engineer=lambda point, info: turns.append(point) or "", engineer_at=["signoff"])
+        self.assertEqual(turns, ["signoff"])
+        self.assertNotIn("ASK @engineer", next(r for s, r, _ in roles if s == "team-bearing"))
+
+    def test_without_an_engineer_nobody_hears_of_one(self):
+        from harness import team
+        solve, roles = self.solver()
+        team.run_team({"id": "t", "prompt_text": "Review it."}, [{"type": "text", "text": "Review it."}], solve)
+        self.assertFalse(any("engineer of record" in r for s, r, _ in roles))
+
+    def test_scripted_and_terminal_engineers(self):
+        from harness import team
+        eng = team.scripted_engineer({"basis": "ASCE 7-22.", "questions": ["first", "second"]})
+        self.assertEqual([eng("questions", {}), eng("questions", {}), eng("questions", {}), eng("signoff", {})],
+                         ["first", "second", "", ""])
+        with self.assertRaises(ValueError):
+            team.scripted_engineer({"sign-off": "typo"})
+        lines, out = iter(["Check 12.12.3", "at MCE.", ".", "."]), []
+        term = team.terminal_engineer("t1", read=lambda: next(lines), write=out.append)
+        self.assertEqual(term("basis", {"posts": [{"from": "code-basis", "kind": "basis", "text": "ASCE 7-16."}]}),
+                         "Check 12.12.3\nat MCE.")
+        self.assertEqual(term("signoff", {"posts": [], "draft": "OK."}), "")
+        self.assertTrue(any("your turn (t1)" in x for x in out) and any("ASCE 7-16." in x for x in out))
+
+    def test_mock_team_run_with_a_scripted_engineer(self):
+        tmp = tempfile.mkdtemp()
+        tdir = os.path.join(tmp, "tasks", "t1")
+        os.makedirs(tdir)
+        open(os.path.join(tdir, "prompt.md"), "w").write("Review the beam.")
+        json.dump({"id": "t1", "checks": [{"field": "ok", "type": "bool", "expected": True}],
+                   "answer_format": {"ok": "true or false"}, "mock_answer": {"ok": True}},
+                  open(os.path.join(tdir, "task.json"), "w"))
+        script = os.path.join(tmp, "engineer.json")
+        json.dump({"basis": "ACI 318-19 governs.", "signoff": "Signed."}, open(script, "w"))
+        argv = ["run", "run", "--models", "mock-good", "--k", "1", "--team", "--team-engineer", script, "--name", "te",
+                "--tasks", os.path.join(tmp, "tasks", "*")]
+        with mock.patch.object(run, "ROOT", tmp), mock.patch("sys.argv", argv), \
+                mock.patch("sys.stdout", new=io.StringIO()):
+            run.main()
+        row = run.read_results(os.path.join(tmp, "runs", "te", "results.jsonl"))[0]
+        self.assertEqual((row["team"]["engineer"]["posts"], row["team"]["engineer"]["at"]),
+                         (2, {"basis": 1, "signoff": 1}))
+        meta = json.load(open(os.path.join(tmp, "runs", "te", "meta.json")))
+        self.assertEqual((meta["team"]["engineer"], meta["team"]["engineer_at"]),
+                         ("scripted", ["basis", "questions", "signoff"]))
+        bad = argv[:-4] + ["--team-engineer-at", "sign-off", "--name", "te2", "--tasks", os.path.join(tmp, "tasks", "*")]
+        with mock.patch.object(run, "ROOT", tmp), mock.patch("sys.argv", bad), \
+                mock.patch("sys.stdout", new=io.StringIO()), self.assertRaises(SystemExit):
+            run.main()

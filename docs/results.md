@@ -25,6 +25,25 @@ Aggregate results only. The prompts, keys and raw answers of five tasks are not 
 
 Mean score is the average share of the task's points over all trials, with a trial without an answer counted as 0.
 
+## Pass or fail by task and model
+
+Every trial, without the library → with it: ✓ passed, ✗ failed, – no answer. Two trials per cell for Claude Haiku
+5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash, one for Gemini 4 Argon. The same results as an interactive page, the
+[Review Gauntlet](gauntlet/).
+
+| Task | Claude Haiku 5.5 | Claude Sonnet 5.5 | Gemini 3.8 Flash | Gemini 4 Argon |
+|---|---|---|---|---|
+| Special shear walls (Utah) | ✗ ✗ → ✗ ✗ | ✗ ✗ → – – | – – → – – | ✗ → – |
+| Precast screen panel connections | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✓ | ✗ ✗ → – – | ✗ → ✓ |
+| Skybridge sliding bearing | ✗ ✗ → ✗ ✓ | ✗ ✗ → ✓ ✓ | ✗ ✗ → – ✓ | ✗ → ✓ |
+| Concrete mixture submittals | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✓ ✓ | ✗ → ✓ |
+| Core wall joint RFI | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✗ | ✗ → ✗ |
+| Egress stair sliding seat | ✗ ✗ → ✓ ✗ | ✗ ✗ → ✓ ✓ | ✗ ✗ → – ✗ | – → – |
+
+No model passed a task without the library. With it, no model passed all six, and no trial passed the special shear
+walls or the core wall joint RFI. The team review of the skybridge task (Claude Sonnet 5.5 as six agents, without the
+library) failed with 5 of 12: see [team-review](team-review/).
+
 ## Scores by task and model
 
 Each cell lists the trials (points). Pass score and maximum in the first column.

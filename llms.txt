@@ -24,9 +24,10 @@ This file sums up the repository in plain text for AI agents. The README has the
 - [README](https://github.com/sabaazdn73/expert-eval-harness/blob/main/README.md): everything below, with tables, figures and every option
 - [AGENTS.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/AGENTS.md): how to work in the repository as a coding agent (offline checks first, ask before paid runs)
 - [Where the Human Belongs](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/where-the-human-belongs.md): the method. Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing tested; nine stages with three human gates; worked example of six special RC shear walls under the 2024 IBC as adopted by Utah
-- [Results](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md) and [the numbers as JSON](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results/hackathon_summary.json)
+- [Results](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md) and [the numbers as JSON](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results/hackathon_summary.json); which model passed which task, trial by trial, in the section "Pass or fail by task and model"
+- [Review Gauntlet](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/gauntlet): the 42 trials as one interactive page (index.html), each stamped approved, rejected or no answer, with the code book closed or open
 - [Task cards](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/hackathon-tasks.md): the six hackathon tasks; five stay unpublished, m1-t2 is public
-- [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation, the grade and a narrated video
+- [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation, the grade and a narrated video; [versions.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/team-review/versions.md) sets out three versions on the same task: agents only (run, fail), the code library on the code-basis agent alone, and the engineer of record in the channel (both ready, not run yet)
 - [Edge models pilot](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/edge-models-pilot/README.md): LFM2.5-24B-A2B 10 of 16 items, LFM3-1.7B 4 of 16 on six notebook tasks (Liquid Playground, one answer each); both stated a live load reduction rule that is not in ASCE 7-22
 - [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; modules 1 to 3 written (82 sections, 85 figures, 24 tasks), every number computed in a script; modules 4 to 9 planned
 - [Evals after release](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/evals-in-production.md): CI, batch runs and drift monitoring applied to this harness
@@ -54,7 +55,7 @@ This file sums up the repository in plain text for AI agents. The README has the
 - Offline: `python3 -m pytest -q tests`; `python3 -m harness.run run --models mock-good mock-bad --k 1`; `python3 -m harness.run preflight --tasks "tasks/*"`
 - Live (needs ANTHROPIC_API_KEY in the shell; ask before paying): `python3 -m harness.run run --models claude-haiku-5-5 --k 2 --tasks "tasks/str-beam-stirrup-rfi-aci318" --dry-run`, then without --dry-run; `python3 -m harness.run report runs/<run_id>`
 - Grader check: `python3 grader_check.py --judge claude-opus-5-5 --tasks "tasks/*" --strict`
-- Options: --sandbox local, --model-library, --grade-without-library, --with-refs, --judge-tools, --ref-lib, --team, --team-library code-basis, --live, --batch, --resume, compare, regrade, gate
+- Options: --sandbox local, --model-library, --grade-without-library, --with-refs, --judge-tools, --ref-lib, --team, --team-library code-basis, --team-engineer live|FILE with --team-engineer-at basis,questions,signoff, --live, --batch, --resume, compare, regrade, gate
 
 ## Examples
 

@@ -10,8 +10,8 @@ rounds.
   <img src="gauntlet-light.png" alt="Review Gauntlet with the code book open: 13 of 42 attempts still standing. Round 1, special shear walls: no attempt approved. Round 2, precast screen panel connections: Claude Sonnet 5.5 (second attempt) and Gemini 4 Argon approved." width="100%">
 </picture></p>
 
-[`index.html`](index.html) is one self-contained page: download it and open it in a browser (GitHub shows its source,
-not the page).
+Open it in the browser: **[sabaazdn73.github.io/expert-eval-harness/gauntlet/](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/)**. The page is one self-contained
+file, [`index.html`](index.html), served from this folder by GitHub Pages.
 
 Every number on the page is from [`results/hackathon_summary.json`](../results/hackathon_summary.json). The page shows
 results only: the prompts, keys and traps of five of the six tasks stay unpublished, so that they can still be used to

@@ -33,3 +33,13 @@ container. Tasks with `"code_execution": false`, such as the public sample, need
 Results of the micro1 Eval Hackathon are in `docs/results.md`; its six tasks are described in `docs/hackathon-tasks.md`.
 Five of them are not in this repository; the skybridge task is public in `tasks/m1-t2-skybridge-sliding-bearing`, with a
 team review run in `docs/team-review/`. A plain-text summary of the whole repository, for agents, is in `llms.txt`.
+
+Pages that open in a browser live under `docs/`, which GitHub Pages serves at
+https://sabaazdn73.github.io/expert-eval-harness/ (the Review Gauntlet at `gauntlet/`, the team review channel at
+`team-review/channel.html`).
+
+## Keep the work visible to agents
+
+Every change that adds work to this repository (a task, a result, a page, a write-up, a harness option) also adds it to
+`llms.txt` in the same commit, and to this file when it changes how to work here, so that anyone who connects an agent
+to the repository finds it. A page meant for the browser goes under `docs/` and is linked by its GitHub Pages address.

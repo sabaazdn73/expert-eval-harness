@@ -7,7 +7,7 @@ calculation under review, the draft review, the key, and here every message the 
 
 - [Watch on YouTube](https://www.youtube.com/watch?v=RV5GsyJo4Ys) (4K, 2:22), or here as
   [`team-review-m1-t2.mp4`](team-review-m1-t2.mp4): the narrated screen recording of the run with the task drawings; English subtitles in [`team-review-m1-t2.en.srt`](team-review-m1-t2.en.srt)
-- [`channel.html`](channel.html): the whole conversation as a chat page (download and open it in a browser)
+- [`channel.html`](channel.html): the whole conversation as a chat page, [open in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html)
 - [`channel.json`](channel.json): the same conversation as data
 - [`grade-2026-11-01-key.json`](grade-2026-11-01-key.json): the grader's item-by-item verdict
 

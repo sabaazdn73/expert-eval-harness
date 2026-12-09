@@ -94,7 +94,7 @@ Six structural review tasks built for the micro1 Eval Hackathon (November 2026),
 | ![Effect of the sandbox](docs/figures/3_sandbox_effect.png) | ![Grader agreement](docs/figures/4_grader_agreement.png) |
 | ![Code runs per trial](docs/figures/5_code_runs.png) | ![Effect of the code library](docs/figures/6_library_effect.png) |
 
-Every table, by task, model and kind of item: [docs/results.md](docs/results.md), including [which model passed which task](docs/results.md#pass-or-fail-by-task-and-model), trial by trial. The same 42 trials as an interactive page, where each trial gets the reviewer's stamp: the [Review Gauntlet](docs/gauntlet/). The numbers behind them: [docs/results/hackathon_summary.json](docs/results/hackathon_summary.json). Five of the six tasks stay unpublished so they can still be used for evaluation; the skybridge task ([`m1-t2`](tasks/m1-t2-skybridge-sliding-bearing)) is public with its files, key, grader-check answers and a team review run.
+Every table, by task, model and kind of item: [docs/results.md](docs/results.md), including [which model passed which task](docs/results.md#pass-or-fail-by-task-and-model), trial by trial. The same 42 trials as an interactive page, where each trial gets the reviewer's stamp: the [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/) ([source](docs/gauntlet/)). The numbers behind them: [docs/results/hackathon_summary.json](docs/results/hackathon_summary.json). Five of the six tasks stay unpublished so they can still be used for evaluation; the skybridge task ([`m1-t2`](tasks/m1-t2-skybridge-sliding-bearing)) is public with its files, key, grader-check answers and a team review run.
 
 ## Research outputs
 
@@ -114,9 +114,9 @@ All three are sole-author papers by Saba Azadegan.
 |---|---|
 | [Where the Human Belongs](docs/where-the-human-belongs.md) | The method: which steps of building an expert task a person must own, and which can go to AI ([also on Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7)) |
 | [Results](docs/results.md) | The hackathon results in full ([article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)) |
-| [Review Gauntlet](docs/gauntlet/) | The 42 trials as an interactive page: each trial gets the reviewer's stamp, with the code book closed or open, and each model is followed through the six tasks |
+| [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/) | The 42 trials as an interactive page ([source](docs/gauntlet/)): each trial gets the reviewer's stamp, with the code book closed or open, and each model is followed through the six tasks |
 | [Task cards](docs/hackathon-tasks.md) | The six hackathon tasks: inputs, request, items and pass line, and the seven kinds of items |
-| [Team review](docs/team-review/) | One multi-agent run on the public skybridge task: the whole conversation (`channel.html`, `channel.json`), the grade, a narrated video with English subtitles |
+| [Team review](docs/team-review/) | One multi-agent run on the public skybridge task: the whole conversation ([open it in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html), or `channel.json`), the grade, a narrated video with English subtitles; [three versions](docs/team-review/versions.md) of the team review on the same task |
 | [Edge models pilot](docs/edge-models-pilot/) | Two of Liquid AI's open models on six Review Notebook tasks, with every answer |
 | [Review Notebook](docs/review-notebook/README.md) | Structural fundamentals for evaluators, with a trap per section |
 | [Evals after release](docs/evals-in-production.md) | How CI, batch runs and drift monitoring apply to this harness, and what a review agent will need once it is live |

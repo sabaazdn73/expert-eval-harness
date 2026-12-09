@@ -1,0 +1,12 @@
+# Expert Eval Harness (pages)
+
+> The browser pages of github.com/sabaazdn73/expert-eval-harness, by Saba Azadegan, independent researcher and developer. The repository runs expert-written structural engineering review tasks on Claude and Gemini models and grades every answer item by item against a written key. The whole repository in plain text is its own llms.txt: https://github.com/sabaazdn73/expert-eval-harness/blob/main/llms.txt
+
+## Pages
+
+- [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/): 42 trials of six structural review tasks by Claude Haiku 5.5, Claude Sonnet 5.5, Gemini 3.8 Flash and Gemini 4 Argon. Without the code library 0 of 42 passed; with the cited standards as look-up tools 13 of 42 passed. No model passed all six tasks.
+- [Team review channel](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html): Claude Sonnet 5.5 as six agents in one channel on the public skybridge sliding bearing task, without the code text: 5 of 12, fail.
+
+## Repository
+
+- [README](https://github.com/sabaazdn73/expert-eval-harness/blob/main/README.md), [AGENTS.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/AGENTS.md), [results](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md), [the three versions of the team review](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/team-review/versions.md)

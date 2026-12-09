@@ -29,7 +29,7 @@ Mean score is the average share of the task's points over all trials, with a tri
 
 Every trial, without the library → with it: ✓ passed, ✗ failed, – no answer. Two trials per cell for Claude Haiku
 5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash, one for Gemini 4 Argon. The same results as an interactive page, the
-[Review Gauntlet](gauntlet/).
+[Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/).
 
 | Task | Claude Haiku 5.5 | Claude Sonnet 5.5 | Gemini 3.8 Flash | Gemini 4 Argon |
 |---|---|---|---|---|

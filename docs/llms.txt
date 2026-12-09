@@ -4,7 +4,7 @@
 
 ## Pages
 
-- [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/): 42 trials of six structural review tasks by Claude Haiku 5.5, Claude Sonnet 5.5, Gemini 3.8 Flash and Gemini 4 Argon. Without the code library 0 of 42 passed; with the cited standards as look-up tools 13 of 42 passed. No model passed all six tasks.
+- [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/): 42 trials of six structural review tasks by Claude Haiku 5.5, Claude Sonnet 5.5, Gemini 3.8 Flash and Gemini 4 Argon. Without the code library 0 of 42 passed; with the cited standards as look-up tools 13 of 42 passed. No model passed all six tasks. Every stamp of both runs as one still image: https://sabaazdn73.github.io/expert-eval-harness/gauntlet/stamps-light.png
 - [Team review channel](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html): Claude Sonnet 5.5 as six agents in one channel on the public skybridge sliding bearing task, without the code text: 5 of 12, fail.
 
 ## Repository

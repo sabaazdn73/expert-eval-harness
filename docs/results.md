@@ -40,6 +40,11 @@ Every trial, without the library → with it: ✓ passed, ✗ failed, – no ans
 | Core wall joint RFI | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✗ | ✗ ✗ → ✗ ✗ | ✗ → ✗ |
 | Egress stair sliding seat | ✗ ✗ → ✓ ✗ | ✗ ✗ → ✓ ✓ | ✗ ✗ → – ✗ | – → – |
 
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="gauntlet/stamps-dark.png">
+  <img src="gauntlet/stamps-light.png" alt="The reviewer's stamp on every trial of the table above. Code book closed, without the library: 0 of 42 approved, 39 rejected, 3 no answer. Code book open, with the library: 13 of 42 approved, 19 rejected, 10 no answer; approvals on the precast screen panel connections, the skybridge sliding bearing, the concrete mixture submittals and the egress stair sliding seat, none on the special shear walls or the core wall joint RFI." width="100%">
+</picture></p>
+
 No model passed a task without the library. With it, no model passed all six, and no trial passed the special shear
 walls or the core wall joint RFI. The team review of the skybridge task (Claude Sonnet 5.5 as six agents, without the
 library) failed with 5 of 12: see [team-review](team-review/).

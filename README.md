@@ -83,6 +83,11 @@ Six structural review tasks built for the micro1 Eval Hackathon (November 2026),
 | Gemini 4 Argon | 0 of 6 | 3 of 6 | 38% | 54% | 1 / 2 |
 | All | 0 of 42 (95% CI 0 to 8%) | 13 of 42 (95% CI 19 to 46%) | 34% | 51% | 3 / 10 |
 
+<p><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gauntlet/stamps-dark.png">
+  <img src="docs/gauntlet/stamps-light.png" alt="The reviewer's stamp on every trial, task by task. Code book closed, without the library: 0 of 42 approved, 39 rejected, 3 no answer. Code book open, with the library: 13 of 42 approved, 19 rejected, 10 no answer; approvals on the precast screen panel connections, the skybridge sliding bearing, the concrete mixture submittals and the egress stair sliding seat, none on the special shear walls or the core wall joint RFI." width="100%">
+</picture></p>
+
 1. **No trial passed** in the shared sandbox. The models did the arithmetic (100% of computation items) but chose the neighbouring clause (0% of governing-clause items), an older edition (21% of current-edition items), or skipped checks the draft did not raise (0%).
 2. **The sandbox changed a score.** In Vertex AI's own code tool Gemini 4 Argon wrote no answer on the task with CSV files; in the shared local sandbox it scored 8 of 14. In the same sandbox the Claude models mostly answered after one code run, while Gemini 3.8 Flash kept computing and twice reached the 40-turn limit without an answer.
 3. **The code text helped most where the clause mattered.** With the library as look-up tools (median 20 to 31 look-ups per trial), governing-clause items rose from 0% to 73% and unraised checks from 0% to 44%. One required check was still missed by every answer, two tasks had no pass, and trials without an answer rose from 3 to 10, because look-ups count against the turn limit. The library holds exactly the sources the tasks cite, so this is the best case for look-up.

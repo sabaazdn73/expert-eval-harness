@@ -27,3 +27,7 @@ evaluate models.
 
 No model passed all six tasks, even with the library; the special shear walls and the core wall joint RFI had no
 approved attempt in either run.
+
+Every stamp of both runs as one still image, made from the same JSON: [`stamps-light.png`](stamps-light.png) and
+[`stamps-dark.png`](stamps-dark.png). It sits under the results tables in the [README](../../README.md#findings) and in
+[results.md](../results.md#pass-or-fail-by-task-and-model).

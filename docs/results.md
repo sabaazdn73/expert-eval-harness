@@ -1,6 +1,6 @@
 # Results: micro1 Eval Hackathon, November 2026
 
-Aggregate results only. The task prompts, keys and raw answers are not published; the numbers below come from [`results/hackathon_summary.json`](results/hackathon_summary.json). The tasks are described in [hackathon-tasks.md](hackathon-tasks.md).
+Aggregate results only. The prompts, keys and raw answers of five tasks are not published (the skybridge task, `m1-t2`, is public since 27 November 2026 in [`tasks/m1-t2-skybridge-sliding-bearing`](../tasks/m1-t2-skybridge-sliding-bearing)); the numbers below come from [`results/hackathon_summary.json`](results/hackathon_summary.json). The tasks are described in [hackathon-tasks.md](hackathon-tasks.md).
 
 **Setup.** Six tasks, four models under test: Claude Haiku 5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash with two trials per task, Gemini 4 Argon with one (42 trials per run). Primary grader Claude Opus 5.5, second grader Gemini 4 Argon. Two runs on the same task versions, models and shared local sandbox: without the code library (4 November 2026) and with the library as look-up tools (5 November 2026). A trial passes when its score reaches the task's pass score and every required item is earned. Scores below are points on each task's own scale; the figures show them as a percentage of the task's points (0 to 100).
 

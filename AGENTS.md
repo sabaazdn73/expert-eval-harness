@@ -28,5 +28,6 @@ The shared local sandbox (`--sandbox local`) runs model code under macOS `sandbo
 `EEH_UNSAFE_SANDBOX=1` is set, which runs the code without network or file isolation: use it only in a throwaway
 container. Tasks with `"code_execution": false`, such as the public sample, need no sandbox.
 
-Results of the micro1 Eval Hackathon are in `docs/results.md`; its six tasks are described in `docs/hackathon-tasks.md`
-and are not in this repository.
+Results of the micro1 Eval Hackathon are in `docs/results.md`; its six tasks are described in `docs/hackathon-tasks.md`.
+Five of them are not in this repository; the skybridge task is public in `tasks/m1-t2-skybridge-sliding-bearing`, with a
+team review run in `docs/team-review/`. A plain-text summary of the whole repository, for agents, is in `llms.txt`.

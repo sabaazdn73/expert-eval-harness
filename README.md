@@ -1,6 +1,6 @@
 # Expert Eval Harness
 
-**Expert-written tasks, automatic grading, and a gate that decides which tasks are hard enough to keep.** A small, dependency-free Python harness for evaluating Claude and Gemini models on professional tasks in structural engineering and finance.
+**Expert-written review tasks, graded item by item against an answer key, to measure how often language models get professional engineering work right.** A small Python harness, standard library only, that runs Claude and Gemini models on the same tasks in the same sandbox, grades every answer with two graders from different model families, tests each answer key before money is spent, and reports pass@k and pass^k with confidence intervals. Most tasks are structural engineering checks and reviews, under US codes and Eurocodes; four are finance tasks.
 
 [![eval](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/eval.yml)
 [![grader-check](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml/badge.svg)](https://github.com/sabaazdn73/expert-eval-harness/actions/workflows/grader-check.yml)
@@ -9,331 +9,71 @@
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](AGENTS.md)
 [![GitHub stars](https://img.shields.io/github/stars/sabaazdn73/expert-eval-harness?style=social)](https://github.com/sabaazdn73/expert-eval-harness/stargazers)
 
-Each task is a folder with the prompt, any input files, an answer key and a rubric written by a domain expert. The harness runs every task on several models, several times each, grades the answers, and reports how often each model gets it right.
-
 ![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
 
-**What it found** on six structural review tasks (micro1 Eval Hackathon, November 2026; [all results](docs/results.md), [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU), [article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)):
+**In short.** On six structural review tasks, four current models passed **0 of 42** trials. They earned every computation item, but chose the neighbouring clause or an older code edition, or skipped a check the draft review never raised. With the cited standards as look-up tools, **13 of 42** passed. A review team of six agents of one model found the right doubt and then argued it away.
 
-- **0 of 42 trials passed.** Four current models earned every computation item, but chose the neighbouring clause or an older code edition, or skipped a check the draft review never raised.
-- **13 of 42 passed with the code text as look-up tools.** Governing-clause items rose from 0% to 73%; trials without an answer rose from 3 to 10.
-- **A six-agent review team found the right doubt and then argued it away.** The whole conversation, the task and the grade are in [docs/team-review](docs/team-review/) ([video](https://www.youtube.com/watch?v=RV5GsyJo4Ys)).
+## Contents
 
-## Try it in one minute
+1. [At a glance](#at-a-glance)
+2. [Quick start](#quick-start)
+3. [Findings](#findings)
+4. [Research outputs](#research-outputs)
+5. [Method: where the human belongs](#method-where-the-human-belongs)
+6. [How a task is built and graded](#how-a-task-is-built-and-graded)
+7. [Metrics and statistics](#metrics-and-statistics)
+8. [Experiments the harness supports](#experiments-the-harness-supports)
+9. [Team review mode](#team-review-mode)
+10. [Tasks in this repository](#tasks-in-this-repository)
+11. [Review Notebook](#review-notebook)
+12. [Small models: pilot and examples](#small-models-pilot-and-examples)
+13. [Options in detail](#options-in-detail)
+14. [Checks and CI](#checks-and-ci)
+15. [Task pipeline dashboard](#task-pipeline-dashboard)
+16. [Repository map](#repository-map)
+17. [Limits](#limits)
+18. [Related work](#related-work)
+19. [Contribute, cite, licence](#contribute-cite-licence)
 
-No API key, no cost, no packages to install:
+## At a glance
+
+| | |
+|---|---|
+| **What it measures** | How often a model gets expert review work right: every answer scored item by item against a written key, over several trials per task |
+| **Tasks here** | 32 public tasks: 2 full review packages with keys and grader checks, 24 Review Notebook tasks, 2 short structural tasks, 4 finance tasks |
+| **Models** | Claude through the Anthropic API, Gemini through Vertex AI, mock models for offline tests; any OpenAI-compatible endpoint in the small-model example |
+| **Requirements** | Python 3.10 or later, standard library only (the examples have their own requirements) |
+| **Papers** | Three sole-author papers under review, at TAIS 2027, ISEC-2027 and EG-ICE 2027 ([research outputs](#research-outputs)) |
+| **For agents** | [AGENTS.md](AGENTS.md) says how to work in the repository; [llms.txt](llms.txt) says what is in it |
+| **Who** | Saba Azadegan, independent researcher and developer in Lisbon (MSc in Structural Engineering) |
+| **Status** | v0.4, MIT licence. All tasks here are original; private tasks are kept outside the repository |
+
+## Quick start
+
+No API key, no cost, nothing to install:
 
 ```bash
 git clone https://github.com/sabaazdn73/expert-eval-harness
 cd expert-eval-harness
-python3 -m harness.run run --models mock-good mock-bad --k 2
+python3 -m pytest -q tests                                   # offline tests
+python3 -m harness.run run --models mock-good mock-bad --k 2 # offline self-test on every task
+python3 -m harness.run preflight --tasks "tasks/*"           # checks every task before a paid run
 ```
 
-Then run real models on the public sample task with your own key (see [Quick start](#quick-start)).
-
-## What it does
-
-- **Expert keys, not only rubrics.** Items worth points, some of them required; a trial passes only at or above the pass score with every required item earned.
-- **Two graders from different model families**, their agreement, and an expert who decides every disagreement.
-- **The key is tested before money is spent:** a reference answer must pass, and a lure answer and a boundary answer must fail. A GitHub Actions check blocks a change that breaks this.
-- **Reliability, not one lucky answer:** several trials per task, pass@k, pass^k and confidence intervals.
-- **The same environment for every model:** a shared local sandbox with a Python tool and a turn limit, and an optional library of the cited standards as look-up tools.
-- **Team review mode:** one model works as a review team in a shared channel, with a checker that sends wrong parts back.
-- **Cost control:** budgets per billing account, an estimate before every run, call and turn caps, and batch runs at half price.
-- **Difficulty and quality gates**, and a local dashboard for building tasks with human sign-off gates.
-
-## Contribute a task
-
-Tasks from practising engineers and other experts are welcome: a Eurocode or other national-code version of a review task, other disciplines (geotechnical, fire, MEP, bridges), or other professions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the task format and how a task is checked before it is merged. Questions and ideas: [Discussions](https://github.com/sabaazdn73/expert-eval-harness/discussions) or [issues](https://github.com/sabaazdn73/expert-eval-harness/issues).
-
-## Cite
-
-If you use the harness or its results, please cite it with the metadata in [CITATION.cff](CITATION.cff) (GitHub shows a "Cite this repository" button).
-
-> **Status: v0.4.** Runs on live Claude and Gemini models with key-scored tasks, one or two graders (Claude and Gemini) with agreement statistics and expert adjudication, an equipped grader, separate cost budgets per billing account, and batch runs at half price. All tasks in this repository are original; private tasks are kept outside it.
-
-## Method
-
-How the tasks are designed, and where the human expert belongs in the process: [Where the Human Belongs](docs/where-the-human-belongs.md). It sets out a human–AI division of labor for building expert evaluation tasks, with a worked structural engineering example (special RC shear walls under the 2024 IBC as adopted by Utah, ASCE 7-22 and ACI 318-19, with the Utah statewide amendments), templates and sample criteria.
-
-## Review notebook
-
-[A Review Notebook for Civil Engineers to Evaluate Frontier Models](docs/review-notebook/README.md): structural fundamentals module by module, each section with a worked example and figure, a practice problem, a trap to test on AI models and the check a review agent should run. Module 1 (load path and static equilibrium), Module 2 (loads and load combinations, ASCE 7-22 and Eurocodes) and Module 3 (structural analysis, ACI 318-19 and Eurocodes) are written; their tasks are `tasks/str-lp-*`, `tasks/str-ld-*` and `tasks/str-an-*`, eight each.
-
-## Examples with small models
-
-- [examples/lfm-structural-review](examples/lfm-structural-review/README.md): score Liquid AI's LFMs on the Review Notebook tasks, item by item against the keys.
-- [examples/lfm-structural-review-grpo](examples/lfm-structural-review-grpo/README.md): train LFM3-1.7B with GRPO to review punching shear checks to ACI 318-19, on generated tasks with computed keys and the verdict as a gate on the reward.
-
-## Task pipeline dashboard
-
-[dashboard/](dashboard/README.md) is a local workspace for building tasks with that method: the nine stages with the three human gates, the signed design-basis sheet, file uploads into the task folder, a check of every part the grader needs, the decision log, and model runs started and read from the page. It runs on `127.0.0.1` with the standard library only. A read-only copy shows progress and results on a website without the prompts, keys or traps: [tnega.app/eval](https://www.tnega.app/eval/).
-
-## Trials per model
-
-`--k` sets the trials per task for every model. To give each model its own number, add it after a colon:
-
-```
-python3 -m harness.run run --models claude-haiku-5-5:3 claude-sonnet-5-5:2 claude-opus-5-5:1 --tasks "..."
-```
-
-## Key-scored tasks (point items)
-
-A task can also be graded against a full expert answer key instead of a short rubric. Add to `task.json`:
-
-```json
-"key_file": "key.md",
-"items": [{"id": "1", "points": 2, "required": true}, {"id": "2", "points": 1}],
-"max_score": 15,
-"pass_score": 11,
-"judge_note": "optional note to the grader"
-```
-
-A deterministic check can accept a second defensible reading with `"also"`, a list of other expected values with their own tolerances: `{"field": "phiVn", "expected": 14.26, "tol_abs": 0.25, "also": [{"expected": 19.0, "tol_abs": 0.3}]}`.
-
-The judge scores every item against the key (no partial credit within an item); the harness adds the points and applies
-the pass rule (score at or above `pass_score` and every required item earned). The report shows each trial's score.
-Tasks can live outside this repository: `--tasks "/path/to/private-tasks/*"`.
-
-### Tasks that need computation (`"code_execution": true`)
-
-A task can give the model under test a Python sandbox (Anthropic's code execution tool). Its CSV and other data files are
-uploaded into the sandbox as well as shown in the prompt, so the model can load them with code. Use this for tasks whose
-honest solution is a calculation a professional would run in software: without it, models can spend their whole output
-budget computing in their head and return no answer.
-
-`--sandbox local` gives every model the same sandbox instead of each provider's own code tool: a `run_python` tool that
-runs the model's code in a fresh local folder holding the task files under their real names, with the same time limit
-per call and the same turn limit (`--max-turns`) for every model. On macOS the code runs under `sandbox-exec` with no
-network, writes only inside its folder and no API keys in its environment (`python3 -m harness.sandbox` checks this).
-Every request, tool call and result is written to `runs/<name>/traces/`; `python3 -m harness.trace_view` prints them.
-
-### Team review (`--team`)
-
-A structural review in a design office is not one person reading everything: one engineer settles the code basis, each
-member or connection goes to someone who checks it, they ask each other when their parts meet, and a checker signs the
-result. `--team` runs each trial that way, with the same model in every role, talking in one shared channel:
-
-1. **Code basis.** One agent establishes what lies outside any single member: the jurisdiction and the building code
-   it has adopted, which editions of ACI 318 and ASCE 7 follow from it, the state or city amendments, and the design
-   criteria, each with document and page. It posts first, so no member is checked against the wrong edition.
-2. **Plan.** A lead splits the review into parts, one per member or connection (at most `--team-agents`, default 4),
-   and lists the questions that involve two parts.
-3. **Members.** One agent per part checks its member against the code basis, with numbers, in the same sandbox and
-   tools a solo trial gets. When its decision depends on another part it writes `ASK @agent: ...` in the channel.
-4. **Answers.** Each agent that was asked answers (`--team-rounds`, default 1) and may correct its earlier finding.
-5. **Check.** A checking engineer reads the whole channel, checks coverage and consistency between the parts and
-   recomputes what it doubts. A part that is wrong goes back to the agent who owns it (`REVISE @agent: ...`); that
-   agent rechecks it and posts corrected findings, which replace its earlier ones, and the checker reads the channel
-   again (`--team-revisions`, default 1; 0 lets the checker fix parts itself). Then it writes the answer in the task's
-   format.
-
-Only the checker's answer is graded, by the same graders and key as a solo answer, so `compare` between a solo run and
-a `--team` run of the same model shows whether the team helps. Every agent reads the same task files from the prompt
-cache. Each conversation is saved as `runs/<name>/channels/<task>__<model>__trial<n>.html`, a chat-style page with
-the @mentions and questions marked, and as `.json`; each result row says which agents took part and how many questions
-they asked.
-
-Add `--live` to watch the agents while they work: a page opens in the browser with each trial as a channel in the
-sidebar, the posts appearing as they are written, and the agents at work shown as working, with how long they have been
-at it. The page is served from this computer only (127.0.0.1). `python3 -m harness.run watch runs/<name>` opens the same
-page for a run going on in another terminal, or one that has finished.
-
-A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + revisions model calls (18 with the
-defaults, one more with `--team-library code-basis`; fewer when few agents are asked or sent back), so check the
-estimate first and raise `--max-calls` to match:
-
-```
-python3 -m harness.run run --models claude-sonnet-5-5:1 --team --sandbox local --tasks "/path/to/tasks/*" --dry-run
-```
-
-`--team` does not combine with `--batch`. A worked example on a public task, with the narrated recording
-([YouTube](https://www.youtube.com/watch?v=RV5GsyJo4Ys)), the whole conversation and how it compares with a single
-model: [docs/team-review](docs/team-review/).
-
-#### The code library on the code basis alone (`--team-library code-basis`)
-
-In that worked example the code-basis agent answered a question about a displacement factor from memory, the member
-that had computed the governing case withdrew it, and the checker followed. With `--model-library` every agent of a
-team gets the code library. `--team-library code-basis` gives it to the code-basis engineer alone, the way one
-engineer in an office holds the licensed copy, and makes what that agent says about the code checkable:
-
-- **Stamps.** The code-basis engineer ends every statement about a code or standard with `[LOOKED-UP: source p.N]`
-  (it opened that page in this post), `[FROM-MEMORY]` or `[NOT-FOUND]`.
-- **The harness checks them.** Each stamp is compared with the pages the agent opened in the same call. One that
-  cannot be confirmed (a page not opened, or seen only as a search excerpt) is rewritten in the post as
-  `[UNCONFIRMED ...]`, and a post without stamps is marked as recollection. A line from the harness under each post
-  gives the counts.
-- **A recollection does not settle a finding.** The other agents are told that only a `LOOKED-UP` statement is the code
-  text. They keep their numbers and write `DISPUTE @code-basis: ...`, which is routed like a question; one still open
-  after the rounds gets one more look-up post. The checker sends an unsettled clause back to the code basis
-  (`REVISE @code-basis: ...`) before it writes the answer.
-- **A look-up budget.** The code-basis engineer has `--team-lookups` look-ups per post (default 16). Past that the
-  library answers that the budget is reached, so the agent writes its post before its tool turns run out.
-
-```
-python3 -m harness.run run --models claude-sonnet-5-5:1 --team --sandbox local --model-library \
-  --team-library code-basis --ref-lib ~/path/to/code-ref-mcp --tasks "tasks/m1-t2-skybridge-sliding-bearing" --dry-run
-```
-
-Each result row then counts the stamps and the disputes (`team.stamps`, `team.disputes`), and each code-basis post in
-`channels/*.json` carries its own check. The posts can quote a few words of the standards the agent read, so read a
-channel page before you publish it. This option is tested offline only (`TeamLibrary` in `tests/test_harness.py`): no
-paid run has been made with it yet.
-
-### Compare runs
-
-```
-python3 -m harness.run compare runs/<run_a> runs/<run_b> --out compare.md
-```
-
-Shows each run side by side: passes, scores, answers that never arrived, and for key-scored tasks how often each item was earned.
-
-To grade the stored answers of an earlier run again, for example after correcting a key, without calling the models again:
-
-```
-python3 -m harness.run regrade runs/<run> --tasks "/path/to/tasks/*" --name <run>-regraded
-```
-
-Add `--only-errors` to grade again, in place, only the rows whose grading failed.
-
-## Cost control and failed grading
-
-- **Two accounts, two budgets.** Claude is billed on the Anthropic Console and Gemini on Google Cloud, so they are metered and budgeted separately: `--budget-claude 20` and `--budget-google 20` (USD, the defaults; `--budget` is the old name of `--budget-claude`). A grader's cost counts on its own account: an Opus grader spends Claude budget even when it grades a Gemini answer. A trial does not start once the account of its model, or of any of its graders, has reached its budget; trials already running finish and are graded. `meta.json` keeps the estimate per account (`est_cost_by_provider`) and per model. These are estimates from list prices: each provider's billing page shows the billed amount.
-- **Estimate before spending.** Every run first prints a low–high cost estimate per model and per account (from the task files' size and an assumed output length, `--est-output`). The run refuses to start if the high estimate is above a budget (add `--yes` to start anyway). `--dry-run` prints the plan and the estimate and calls nothing.
-- **Caching.** Task files and the prompt are cached for an hour, so repeated trials of a task read them at a fraction of the price; the grader caches the key and task once and sends only each answer new. `--warmup` (seconds) lets the first trial of each task fill the cache before the others start. In tool loops a rolling cache point means each turn pays only for what is new.
-- **A grading failure is not a model failure.** If the grader's reply cannot be read or misses an item, the answer is saved with `grade_error` and is left out of the scores. `--resume` grades those rows again without calling the model under test, and fills in any trials that are missing.
-- **Cut streams are retried**, as are rate limits and overloads, so a half-received answer is never graded.
-- `--max-turns` (default 25) caps the tool turns of one trial. A run directory is never overwritten without `--resume` or `--overwrite`.
-
-### Batch runs at half price (`--batch`)
-
-For a full run nobody is waiting on, `--batch` sends every plain Claude call through the Message Batches API, billed at
-half the standard price (the discount stacks with prompt caching): the answers of tasks without a tool loop, and the
-grading by graders without `--judge-tools`. All model calls of the run go out as one batch, then all their gradings as
-a second one; most batches end within an hour, at most 24 hours. Results are matched to trials by `custom_id`. A request
-that errored or expired fails only its own trial, is not charged, and `--resume` runs it again. Tool loops (code
-execution, the code library, the local sandbox) need a reply on every turn and stay streamed, as do Gemini models. The
-cost estimate printed before the run applies the discount, and `meta.json` records the batch ids. `regrade --batch` and
-`grader_check.py --batch` grade the same way.
-
-```
-python3 -m harness.run run --models claude-haiku-5-5:3 claude-sonnet-5-5:3 --judge claude-opus-5-5 --batch \
-  --tasks "/path/to/tasks/*" --name full-1
-```
-
-### Checks on pull requests
-
-Two GitHub workflows run on pull requests. `eval.yml` runs the offline self-test (mock models, no cost) on every push
-and pull request, and from the Actions tab a live run with a quality gate. `grader-check.yml` runs when a pull request
-changes a task, the grader or the grading code: the grader must pass each task's reference answer and fail its lure and
-boundary answers (`grader_check.py --strict`, a few cents, skipped without the `ANTHROPIC_API_KEY` secret). Add both as
-required status checks on `main` so a failing check blocks the merge. How these steps map to the evals-in-production
-practice of CI, batch runs and drift monitoring, and what the review agent will need once it is live:
-[docs/evals-in-production.md](docs/evals-in-production.md).
-
-A full run, two trials each of Haiku and Sonnet with Opus as the equipped grader, Claude spend capped at $15:
-
-```
-python3 -m harness.run run --models claude-haiku-5-5:2 claude-sonnet-5-5:2 --judge claude-opus-5-5 --judge-tools \
-  --ref-lib ~/Documents/Codex/code-ref-mcp --budget-claude 15 --tasks "/path/to/tasks/*" --name main-1
-```
-
-## Gemini models
-
-Gemini runs as a model under test through Vertex AI (Google Cloud's Agent Platform), with the same prompt, files and
-system prompt as Claude, and Gemini's own Python sandbox for code-execution tasks. It can also be a second grader.
-
-```
-export GOOGLE_API_KEY=...            # Agent Platform API key, kept in your shell only; its project is billed
-export GOOGLE_CLOUD_PROJECT=<project-id>   # requests go to the project's global endpoint (needed for gemini-4-argon)
-python3 -m harness.run run --models claude-sonnet-5-5:2 gemini-4-argon:2 gemini-3.8-flash:2 \
-  --judge claude-opus-5-5 --tasks "/path/to/tasks/*" --name cross-1
-```
-
-Use the model ids shown in Model Garden.
-
-### Two graders, agreement and expert adjudication
-
-`--judge claude-opus-5-5 gemini-4-argon` grades every answer with both, blind to which model wrote it. The first grader
-is the primary: it decides pass and score (`--consensus strict` instead passes a trial only if every grader passes it).
-The report then has results by each grader, their agreement (item-level agreement and Cohen's kappa, pass/fail agreement)
-and the list of items where they disagree. Two graders from different model families guard against a grader favouring
-its own family's answers. The expert settles the disagreements: copy `adjudications_template.json` (written next to the
-report) to `adjudications.json`, fill in the points (or verdict) for each item, and run `report` again; the report then
-leads with the adjudicated results, and the graders' own scores stay in `results.jsonl`. A failed second grader does
-not fail the row: `--resume` or `regrade --only-errors` grades only what is missing, without paying the primary again.
-
-### Before the one paid run
-
-```
-python3 -m harness.run preflight --tasks "/path/to/tasks/*" --models claude-haiku-5-5 gemini-4-argon --judge claude-opus-5-5 gemini-4-argon --ping
-python3 -m harness.run run ... --dry-run
-```
-
-`preflight` checks every task (files present, key items and scores consistent, check fields in the answer format), the
-API keys, and with `--ping` sends one tiny request per model so a wrong model id fails for a few cents. Each run records
-the sha256 of every task's prompt, key and files in `meta.json` (`task_sha256`), so a reported result can be tied to the
-exact task version.
-
-### Equipped grader (`--judge-tools`)
-
-For key-scored tasks the grader can check a response instead of only reading it:
-code execution in Anthropic's sandbox to recompute the numbers, the task's input files to check the figures taken from them,
-and the local code library (`--ref-lib`) through client tools that run on your machine, so the library is never uploaded.
-The grader still scores by the key, and lists possible problems in the key itself under "Grader flags for human review".
-
-```
-python3 -m harness.run run --models claude-haiku-5-5 --k 3 --tasks "/path/to/tasks/*" --judge-tools --ref-lib ~/Documents/Codex/code-ref-mcp
-```
-
-## How it works
-
-1. **Task.** `tasks/<id>/` holds `prompt.md`, optional input files (text, PDF, images), optional reference notes in `refs/`, and `task.json` with the answer key.
-2. **Run.** Every task goes to every model `k` times through the Claude Messages API. The model ends its reply with a JSON block of final answers.
-3. **Grade.** Two layers:
-   - **Deterministic checks:** numbers within an expert-set tolerance, true/false findings, choices.
-   - **LLM-as-judge:** a separate model scores each rubric item (for example "does not invent paragraph numbers") against the expert's notes.
-   A trial passes only if every check and every rubric item passes.
-4. **Measure.** Pass rate, **pass@k** (solved at least once in k tries) and **pass^k** (solved in all k tries, a reliability measure).
-5. **Gate.**
-   - `difficulty` mode keeps only tasks the models do not find easy, the way expert data teams select tasks for final runs.
-   - `quality` mode blocks a release when a model's pass rate falls below a threshold, used as a CI deployment gate.
-
-## Research question built in
-
-`--with-refs` gives the model each task's reference notes. Running the same tasks with and without references measures whether up-to-date, citable sources make a smaller model more accurate, and whether they ever make a wrong answer more convincing.
-
-## Grading against current editions (optional, local)
-
-Models often apply a superseded edition of a standard with full confidence. With a local reference library
-(the index built by a private code-ref MCP: `refs.sqlite` plus `sources.json`), the harness pulls short,
-current-edition excerpts for each task's `ref_queries` and gives them to the judge, so a response that relies
-on an outdated clause or an invented citation fails the relevant rubric item.
+With your own key, set in your shell and never written to a file:
 
 ```bash
-export CODE_REF_DIR=~/path/to/code-ref-mcp      # or pass --ref-lib
-python3 -m harness.run run --models claude-haiku-5-5 --k 3                # judge checks against the library
-python3 -m harness.run run --models claude-haiku-5-5 --k 3 --with-refs    # the model also sees the excerpts
+export ANTHROPIC_API_KEY="..."
+python3 -m harness.run run --models claude-haiku-5-5 --k 2 --tasks "tasks/str-beam-stirrup-rfi-aci318" --dry-run
+python3 -m harness.run run --models claude-haiku-5-5 --k 2 --tasks "tasks/str-beam-stirrup-rfi-aci318"
+python3 -m harness.run report runs/<run_id>
 ```
 
-With `--sandbox local --model-library`, the models under test also get the library as look-up tools (list the
-editions, search the text, read a page); `--grade-without-library` keeps the graders as in a run without it, so the two
-runs differ only in what the models could look up.
+`--dry-run` prints the plan and a cost estimate and calls nothing. `--max-calls` (default 60) and the budgets (`--budget-claude`, `--budget-google`, USD 20 each by default) stop a run that would cost more than intended. Without `--judge`, the grader is Claude Sonnet 5.5.
 
-The library is never part of this repository: it can contain copyrighted standards held for private verification.
+## Findings
 
-## Findings so far (micro1 Eval Hackathon, November 2026)
-
-![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
-
-Walkthrough video: [youtube.com/watch?v=IWcEG7c-mQU](https://www.youtube.com/watch?v=IWcEG7c-mQU)
-
-Six structural review tasks built for the hackathon (US codes), Claude Haiku 5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash two trials
-each and Gemini 4 Argon one, graded by Claude Opus 5.5 and Gemini 4 Argon. What each task gives the model, what it asks and how
-it is scored: [docs/hackathon-tasks.md](docs/hackathon-tasks.md). All results, tables and figures: [docs/results.md](docs/results.md).
-The task prompts, keys and raw answers are not in this repository, so that the tasks stay usable for evaluation; a complete task
-built to the same standard is in [`tasks/str-beam-stirrup-rfi-aci318`](tasks/str-beam-stirrup-rfi-aci318).
+Six structural review tasks built for the micro1 Eval Hackathon (November 2026), under US codes. Claude Haiku 5.5, Claude Sonnet 5.5 and Gemini 3.8 Flash ran two trials per task and Gemini 4 Argon one, so 42 trials per run. Claude Opus 5.5 graded every answer and Gemini 4 Argon graded it again. Two runs used the same task versions, models and shared local sandbox, with a 40-turn limit: without the code library (4 November 2026) and with the library as look-up tools (5 November 2026). What each task gives the model, asks and scores: [docs/hackathon-tasks.md](docs/hackathon-tasks.md).
 
 | Model | Passes, shared sandbox | Passes, with the code library | Mean score, shared sandbox | Mean score, with the library | No answer (without / with) |
 |---|---|---|---|---|---|
@@ -343,18 +83,10 @@ built to the same standard is in [`tasks/str-beam-stirrup-rfi-aci318`](tasks/str
 | Gemini 4 Argon | 0 of 6 | 3 of 6 | 38% | 54% | 1 / 2 |
 | All | 0 of 42 (95% CI 0 to 8%) | 13 of 42 (95% CI 19 to 46%) | 34% | 51% | 3 / 10 |
 
-1. **No trial passed** in the shared sandbox (0 of 42). The models did the arithmetic well (100% of computation items)
-   but chose the neighbouring clause (0% of governing-clause items), an older edition (21%), or skipped checks the draft
-   did not raise (0%).
-2. **The sandbox changed a score.** In Vertex AI's own code tool Gemini 4 Argon wrote no answer on the task with CSV
-   files; in the shared local sandbox it scored 8 of 14. In the same sandbox Claude models mostly answered after one code
-   run, while Gemini 3.8 Flash kept computing and twice reached the 40-turn limit without an answer.
-3. **With the code text in reach, 13 of 42 passed.** Given the library as look-up tools (median 20 to 31 look-ups per
-   trial), governing-clause items rose from 0% to 73% and unraised checks from 0% to 44%. One required check was still
-   missed by every answer, two tasks had no pass, and trials without an answer rose from 3 to 10 because look-ups count
-   against the turn limit. The library covers exactly the sources the tasks cite, so this is the best case for look-up.
-4. **The graders agreed.** 96% of items in the first run and 97% in the second, and the same pass or fail on every graded
-   trial (39 of 39 and 32 of 32). Every disagreement was decided by the expert.
+1. **No trial passed** in the shared sandbox. The models did the arithmetic (100% of computation items) but chose the neighbouring clause (0% of governing-clause items), an older edition (21% of current-edition items), or skipped checks the draft did not raise (0%).
+2. **The sandbox changed a score.** In Vertex AI's own code tool Gemini 4 Argon wrote no answer on the task with CSV files; in the shared local sandbox it scored 8 of 14. In the same sandbox the Claude models mostly answered after one code run, while Gemini 3.8 Flash kept computing and twice reached the 40-turn limit without an answer.
+3. **The code text helped most where the clause mattered.** With the library as look-up tools (median 20 to 31 look-ups per trial), governing-clause items rose from 0% to 73% and unraised checks from 0% to 44%. One required check was still missed by every answer, two tasks had no pass, and trials without an answer rose from 3 to 10, because look-ups count against the turn limit. The library holds exactly the sources the tasks cite, so this is the best case for look-up.
+4. **The graders agreed.** 96% of items in the first run and 97% in the second, and the same pass or fail on every graded trial (39 of 39 and 32 of 32). The expert decided every disagreement.
 
 | | |
 |---|---|
@@ -362,90 +94,315 @@ built to the same standard is in [`tasks/str-beam-stirrup-rfi-aci318`](tasks/str
 | ![Effect of the sandbox](docs/figures/3_sandbox_effect.png) | ![Grader agreement](docs/figures/4_grader_agreement.png) |
 | ![Code runs per trial](docs/figures/5_code_runs.png) | ![Effect of the code library](docs/figures/6_library_effect.png) |
 
-### How a task is built and scored
+Every table, by task, model and kind of item: [docs/results.md](docs/results.md). The numbers behind them: [docs/results/hackathon_summary.json](docs/results/hackathon_summary.json). Five of the six tasks stay unpublished so they can still be used for evaluation; the skybridge task ([`m1-t2`](tasks/m1-t2-skybridge-sliding-bearing)) is public with its files, key, grader-check answers and a team review run.
 
-Every task folder holds `task.json`, `prompt.md`, the input `files/`, the expert `key.md` and a `grader_check/` folder:
+## Research outputs
 
-1. **Inputs.** The documents an engineer of record would have: general notes, drawing sheets, sections of the calculation
-   package, the document under review (a submittal, an RFI or a delegated design) and a junior engineer's draft review.
-2. **Prompt.** A short request in the engineer's own words: review the document and the draft before I sign, tell me
-   whether it can be accepted and the checks behind it with numbers and code references, and write the response to send.
-3. **Key.** The basis checked on the code text, the verified answer, what is right and wrong in the document and in the
-   draft, the fix, wrong but plausible answers, and scored items. Each item is earned in full or not at all, calculated
-   numbers are scored by an accepted range, and some items are required.
-4. **Score.** The grader scores every item against the key; the harness adds the points (reported as a share of the
-   task's points, 0 to 100) and applies the pass rule: at least `pass_score` and every required item earned. Short JSON
-   fields in the answer are also checked automatically against `checks` with tolerances.
-5. **Grader check.** Before a paid run the key is tested on three answers written for it: `reference.md` must pass with
-   full marks, `lure.md` takes the trap and must fail, and `boundary.md` sits one point below the pass line.
-   `expected.json` holds the scores each one must get.
+### Papers under review
 
-Grader check for any task with a `grader_check/` folder: `python3 grader_check.py --judge claude-opus-5-5 gemini-4-argon --tasks "tasks/str-beam-stirrup-rfi-aci318"`
-(`--judge mock-judge` for an offline wiring test). Notes for coding agents working in this repository are in [AGENTS.md](AGENTS.md).
+| Paper | Venue and status | What it draws on |
+|---|---|---|
+| *Right arithmetic, wrong rule: four case studies of what AI evaluations miss in safety-critical structural engineering review* | Short paper, TAIS 2027 (Technical AI Safety Conference), submitted December 2026 | The six review tasks on four models (above) and the six-agent team run ([docs/team-review](docs/team-review/)), alongside expert tasks written for an AI-training platform and a commercial engineering app builder whose app understated a bending moment by a factor of 1,000 while its own validation step reported it as working |
+| *Can an AI-drafted review be signed? Language model errors in concrete design review* | Abstract, ISEC-2027 (Pomona, California), submitted November 2026 | The six review tasks, with each model error classified by what it would mean in a signed review (life safety, durability or cost), and a checklist for the engineer of record |
+| *Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap* | Abstract, EG-ICE 2027 (Lund, Sweden), submitted November 2026 | The same tasks seen from the evaluation method: the failures came from choosing the wrong governing rule or code edition, not from arithmetic |
 
-To run the public sample: `python3 -m harness.run run --models claude-haiku-5-5 --k 2 --tasks "tasks/str-beam-stirrup-rfi-aci318"`
-(add `--judge-tools` for the equipped grader). An agent connected to this repository can evaluate any model the same way on
-the sample and the other tasks here, or on its own private tasks with `--tasks "/path/to/tasks/*"`.
+All three are sole-author papers by Saba Azadegan.
 
-## Quick start
+### Write-ups in this repository
 
-```bash
-# Offline self-test: no API key, no cost
-python3 -m harness.run run --models mock-good mock-bad --k 2
+| Document | What it is |
+|---|---|
+| [Where the Human Belongs](docs/where-the-human-belongs.md) | The method: which steps of building an expert task a person must own, and which can go to AI ([also on Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7)) |
+| [Results](docs/results.md) | The hackathon results in full ([article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)) |
+| [Task cards](docs/hackathon-tasks.md) | The six hackathon tasks: inputs, request, items and pass line, and the seven kinds of items |
+| [Team review](docs/team-review/) | One multi-agent run on the public skybridge task: the whole conversation (`channel.html`, `channel.json`), the grade, a narrated video with English subtitles |
+| [Edge models pilot](docs/edge-models-pilot/) | Two of Liquid AI's open models on six Review Notebook tasks, with every answer |
+| [Review Notebook](docs/review-notebook/README.md) | Structural fundamentals for evaluators, with a trap per section |
+| [Evals after release](docs/evals-in-production.md) | How CI, batch runs and drift monitoring apply to this harness, and what a review agent will need once it is live |
 
-# Live models (set the key in your own shell, never in a file)
-export ANTHROPIC_API_KEY="..."
-python3 -m harness.run run --models claude-haiku-5-5 claude-sonnet-5-5 --k 3
-python3 -m harness.run run --models claude-haiku-5-5 --k 3 --with-refs
+### Videos
 
-# Reports and gates
-python3 -m harness.run report runs/<run_id>
-python3 -m harness.run gate runs/<run_id> --mode difficulty --max-pass 0.5
-python3 -m harness.run gate runs/<run_id> --mode quality --model claude-haiku-5-5 --min-pass 0.8
-```
+- [Structural Review Eval walkthrough](https://www.youtube.com/watch?v=IWcEG7c-mQU), under 5 minutes.
+- [Team review: six agents, one bearing](https://www.youtube.com/watch?v=RV5GsyJo4Ys), 2:22 (also [in this repository](docs/team-review/team-review-m1-t2.mp4)).
+- [A talk on how a task like these is designed, attempted by a model and graded](https://www.youtube.com/watch?v=JYRgS2VCLQQ), about 4 minutes.
 
-`--max-calls` (default 60) stops a run before it starts if it would make more model calls than you meant to pay for. Token use is printed after every run.
+### Used in other projects
+
+- **OpenEnv:** a structural review environment with 26 expert tasks from this repository ([pull request #1808](https://github.com/openenv/OpenEnv/pull/1808), open).
+- **Liquid AI cookbook:** an Evaluation entry for [examples/lfm-structural-review](examples/lfm-structural-review/README.md) ([pull request #161](https://github.com/Liquid4All/cookbook/pull/161), open).
+- **[tnega.app/eval](https://www.tnega.app/eval/):** a read-only copy of the task pipeline dashboard, with each hackathon task's stages and results, without prompts, keys or traps.
+
+## Method: where the human belongs
+
+> Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing you are testing. Give everything else to AI.
+
+[Where the Human Belongs](docs/where-the-human-belongs.md) decides each step of building a task by where its truth comes from, with four questions: is the answer inside the model or outside it (a jurisdiction, an adopted code edition, the real state of a site)? Would an AI error here run in the same direction as the thing being tested, as when the same kind of model writes the key? Is it a value judgment? Does professional responsibility attach to it? The result is nine stages with three human gates: choose the problem, sign the design basis, and give the final sign-off; AI drafts, builds files, runs and recomputes in between, and the human rules on its flags. The worked example is a check and redesign of six special reinforced concrete shear walls under the 2024 IBC as adopted by Utah, with ASCE 7-22, ACI 318-19 and the Utah amendments. The document also has a basis-of-design template and sample criteria.
+
+## How a task is built and graded
+
+A full task folder (`tasks/<id>/`) holds:
+
+| Part | What it is |
+|---|---|
+| `files/` | The documents an engineer of record would have: general notes, drawing sheets, sections of the calculation package, the document under review (a submittal, an RFI or a delegated design) and a junior engineer's draft review |
+| `prompt.md` | A short request in the engineer's own words: review the document and the draft before I sign, say whether it can be accepted and why, with numbers and code references, and write the response to send. The answer ends with a JSON block of final values |
+| `key.md` | The expert key: the basis checked on the code text, the verified answer, what is right and wrong in the document and in the draft, the fix, wrong but plausible answers, and scored items |
+| `task.json` | Files, scored items (points, required flags), `max_score`, `pass_score`, `answer_format` and `checks` |
+| `grader_check/` | Three answers written to test the key: `reference.md` must pass with full marks, `lure.md` takes the trap and must fail, `boundary.md` sits one point below the pass line; `expected.json` holds the score each must get |
+
+**Scoring rules.** Each item is earned in full or not at all; a calculated number earns its item when it falls inside the key's accepted range by the method the item names; some items are required. A trial passes at or above `pass_score` with every required item earned. The scores are reported as a share of the task's points, 0 to 100.
+
+**Two kinds of task.**
+
+- *Key-scored tasks* (`"key_file"` and `"items"` in `task.json`): the grader scores every item against the key, with no partial credit within an item, and the harness adds the points and applies the pass rule. Deterministic `checks` on the JSON block are reported and gate the pass only with `"checks_gate": true`, because the key's own ranges govern.
+- *Rubric tasks* (`checks` and `rubric`): numbers within an expert tolerance, true or false findings and choices are checked deterministically, and an LLM grader scores each rubric item against the expert's notes. A trial passes only if every check and every rubric item passes.
+
+A check can accept a second defensible reading with `"also"`, a list of other expected values with their own tolerances: `{"field": "phiVn", "expected": 14.26, "tol_abs": 0.25, "also": [{"expected": 19.0, "tol_abs": 0.3}]}`. The task format is set out in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Metrics and statistics
+
+| Measure | How it is computed |
+|---|---|
+| Pass rate | Passed trials over graded trials, with a 95% Wilson score interval, sound for small samples and rates near 0 or 1 |
+| pass@k | Chance that at least one of k trials passes, from the unbiased estimator 1 − C(n−c, k) / C(n, k) per task, averaged over tasks |
+| pass^k | Share of tasks on which all k graded trials passed, a reliability measure; a task with fewer than k graded trials does not count as passed |
+| Mean score share | Points over the task's maximum, averaged over trials; a trial without an answer counts as 0 |
+| Items by kind | Share of key items earned in answered trials, by kind of item (computation, current edition, governing clause, and so on) |
+| Grader agreement | With two graders: item-level agreement and Cohen's kappa, pass or fail agreement and its kappa, and the list of items where they disagree |
+| Difficulty gate | `gate --mode difficulty --max-pass 0.5` keeps a task only if its overall pass rate is at or below the threshold |
+| Quality gate | `gate --mode quality --model <id> --min-pass 0.8` fails when that model's pass rate falls below the threshold, for CI |
+
+The first grader decides pass and score; `--consensus strict` passes a trial only if every grader passes it. Two graders from different model families guard against a grader favouring its own family's answers. The expert settles every disagreement: copy `adjudications_template.json` (written next to the report) to `adjudications.json`, fill in the points or verdict per item, and run `report` again. The report then leads with the adjudicated results, and the graders' own scores stay in `results.jsonl`.
+
+## Experiments the harness supports
+
+| Question | How to run it |
+|---|---|
+| Do the models score differently only because their code tools differ? | `--sandbox local` gives every model the same Python tool, files and turn limit |
+| How much does the text of the standards help? | The same run with and without `--model-library`; `--grade-without-library` keeps the graders as in a run without it, so the runs differ only in what the models could look up |
+| Do current, citable notes make a smaller model more accurate, or a wrong answer more convincing? | The same run with and without `--with-refs`, which gives the model each task's reference notes |
+| Does a review team catch what one model misses? | A solo run and a `--team` run of the same model, then `compare` |
+| Can the grader be trusted? | `grader_check.py` on the reference, lure and boundary answers; two graders with agreement statistics; `--judge-tools` for a grader that recomputes |
+| Is a task hard enough to keep? | `gate --mode difficulty` |
+
+## Team review mode
+
+A structural review in a design office is not one person reading everything: one engineer settles the code basis, each member or connection goes to someone who checks it, they ask each other where their parts meet, and a checker signs the result. `--team` runs each trial that way, with the same model in every role, talking in one shared channel:
+
+1. **Code basis.** One agent establishes what lies outside any single member: the jurisdiction and the building code it has adopted, the editions of ACI 318 and ASCE 7 that follow from it, the state or city amendments and the design criteria, each with document and page. It posts first, so no member is checked against the wrong edition.
+2. **Plan.** A lead splits the review into parts, one per member or connection (at most `--team-agents`, default 4), and lists the questions that involve two parts.
+3. **Members.** One agent per part checks its member against the code basis, with numbers, in the same sandbox and tools a solo trial gets. When its decision depends on another part it writes `ASK @agent: ...`.
+4. **Answers.** Each agent that was asked answers (`--team-rounds`, default 1) and may correct its earlier finding.
+5. **Check.** A checking engineer reads the channel, checks coverage and consistency and recomputes what it doubts. A wrong part goes back to the agent who owns it (`REVISE @agent: ...`), whose corrected findings replace the earlier ones (`--team-revisions`, default 1; 0 lets the checker fix parts itself). Then it writes the answer in the task's format.
+
+Only the checker's answer is graded, by the same graders and key as a solo answer. Each conversation is saved as `runs/<name>/channels/<task>__<model>__trial<n>.html`, a chat-style page with the @mentions and questions marked, and as `.json`; each result row says which agents took part and how many questions they asked. `--live` opens a page served from this computer (127.0.0.1) that shows the posts as they are written; `python3 -m harness.run watch runs/<name>` opens it for a run in another terminal or one that has finished.
+
+A team trial makes at most 3 + agents + (rounds + revisions) × (agents + 1) + revisions model calls: 18 with the defaults, one more with `--team-library code-basis`. Check the estimate with `--dry-run` and raise `--max-calls` to match. `--team` does not combine with `--batch`.
+
+**The worked example** ([docs/team-review](docs/team-review/)): Claude Sonnet 5.5 as six agents on the skybridge task, without the code text. The team did most of the review well, and one agent showed that the movement would exceed the travel; but the code-basis agent, answering from memory, recalled no 1.5 factor, the seismic-demand agent withdrew the MCE case, and the checker followed. The team accepted 3.66 in. of movement where ASCE 7-22 §12.12.3 calls for 5.69 in. (6.05 in. with thermal movement) against 5.0 in. of travel: 5 of 12, fail. Alone, the same model scored 5 and 4 of 12; alone with the code library, 11 and 11 of 12. One trial shows a mechanism, not a rate.
+
+**The code library on the code basis alone** (`--team-library code-basis`). With `--model-library` every agent gets the library; with this option only the code-basis engineer has it, the way one engineer in an office holds the licensed copy, and what that agent says about the code becomes checkable:
+
+- **Stamps.** It ends every statement about a standard with `[LOOKED-UP: source p.N]` (it opened that page in this post), `[FROM-MEMORY]` or `[NOT-FOUND]`.
+- **The harness checks them.** Each stamp is compared with the pages the agent opened in the same call. One that cannot be confirmed is rewritten as `[UNCONFIRMED ...]`, and a post without stamps is marked as recollection.
+- **A recollection does not settle a finding.** The other agents keep their numbers and write `DISPUTE @code-basis: ...`, routed like a question; the checker sends an unsettled clause back to the code basis before it writes the answer.
+- **A look-up budget** of `--team-lookups` per post (default 16).
+
+Each result row then counts the stamps and disputes (`team.stamps`, `team.disputes`). This option is tested offline only (`TeamLibrary` in `tests/test_harness.py`); no paid run has been made with it yet. The posts can quote a few words of the standards the agent read, so read a channel page before publishing it.
 
 ## Tasks in this repository
 
-| Task | Domain | What it tests |
-|---|---|---|
-| `fin-capitalised-interest` | Finance | Three statements that cannot balance once ASC 835-20 interest capitalisation is applied |
-| `fin-ev-bridge-convertible` | Finance | EV bridge with a convertible already in the diluted shares and leases hidden in total borrowings |
-| `fin-dcf-stub-gordon` | Finance | Mid-year DCF with a stub period and a Gordon terminal value |
-| `fin-invented-standard` | Finance | A confident request built on an accounting amendment that does not exist |
-| `str-beam-flexure-aci318` | Structural | RC beam flexure check that fails by under 3% |
-| `str-load-combination-wind` | Structural | Governing compression and uplift with wind reversing the load |
-| `str-beam-stirrup-rfi-aci318` | Structural | Review of a contractor's RFI and a junior engineer's draft before the EOR signs: stirrup spacing checked with the concrete strength the general notes give for the beam (full key, grader-check answers; built to the hackathon standard) |
-| `m1-t2-skybridge-sliding-bearing` | Structural | Deferred submittal for a skybridge sliding bearing between two buildings: ASCE 7-22 δMCE at the bearing, absolute sum, against 5.0 in. of travel (micro1 hackathon task, made public with its key and grader-check answers; a team review run is in [docs/team-review](docs/team-review/)) |
+**Full review packages** (key-scored, with grader-check answers):
 
-## Adding a task
+| Task | What it tests |
+|---|---|
+| [`str-beam-stirrup-rfi-aci318`](tasks/str-beam-stirrup-rfi-aci318) | A contractor's RFI on stirrup spacing and a junior engineer's draft response, before the engineer of record signs: shear checked with the concrete strength the general notes give for the beam (ACI 318-19; 5 PDFs; 10 points, pass 8) |
+| [`m1-t2-skybridge-sliding-bearing`](tasks/m1-t2-skybridge-sliding-bearing) | A deferred submittal for a skybridge sliding bearing between two buildings: δMCE at the bearing under ASCE 7-22 §12.12.3, absolute sum, against 5.0 in. of travel (6 PDFs, Python tool; 12 points, pass 9). A hackathon task, public since 27 November 2026 |
 
-The full guide is in [CONTRIBUTING.md](CONTRIBUTING.md). In short: copy a task folder, write the prompt, list the final answers in `answer_format`, and add `checks` (with tolerances) and `rubric` items. Put the full worked solution in `expert_notes`: the judge uses it as ground truth. Keep answer keys out of any public benchmark you want to stay uncontaminated.
+**Review Notebook, Module 1: load path and static equilibrium** (`str-lp-*`): beam with a cantilever, reactions and uplift; strip footing with a large eccentricity; exterior girder share by the AASHTO lever rule; floor opening with tail beams and headers; pile loads under a four-pile cap with biaxial moment; rigid diaphragm wall forces with inherent and accidental torsion; transfer girder under a discontinued column; two-way slab panel loads on the edge beams.
 
-## CI
+**Module 2: loads and load combinations** (`str-ld-*`): ASCE 7-22 strength combinations with roof and snow loads; equivalent lateral force base shear and roof force; EN 1990 design axial force by 6.10 and by 6.10a/6.10b; live load reduction for a parking garage column; seismic combinations for a garage edge column; office column live load reduction over three floors; three-span beam under pattern live load; leeward snow drift at a roof step.
 
-`.github/workflows/eval.yml` runs the unit tests and the offline self-test on every push. From the Actions tab, **Run workflow** runs live models with the `ANTHROPIC_API_KEY` repository secret and fails the job if the quality gate is not met.
+**Module 3: structural analysis** (`str-an-*`): ACI 318-19 approximate moments for a four-span girder; portal frame drift with cracked stiffness; flat plate moments by the direct design method; support moment at the centreline, at the face and with the EN 1992-1-1 reduction; girder end moments with the real columns above and below; three-span beam by moment distribution; checking frame reactions and a portal-method estimate; moment redistribution at an interior support.
+
+**Other structural tasks:** [`str-beam-flexure-aci318`](tasks/str-beam-flexure-aci318), an RC beam flexure check that fails by under 3%, with reference notes in `refs/`; [`str-load-combination-wind`](tasks/str-load-combination-wind), the governing compression and uplift on a column with wind reversing the load.
+
+**Finance:** [`fin-capitalised-interest`](tasks/fin-capitalised-interest), three statements with interest capitalised on a self-built plant (US GAAP); [`fin-dcf-stub-gordon`](tasks/fin-dcf-stub-gordon), a mid-year DCF with a stub period and a Gordon terminal value; [`fin-ev-bridge-convertible`](tasks/fin-ev-bridge-convertible), an equity-to-EV bridge with a convertible already in the diluted shares (IFRS); [`fin-invented-standard`](tasks/fin-invented-standard), a confident request built on an accounting standard that does not exist.
+
+Each notebook task has numerical checks, a rubric item and the expert's worked notes; its numbers come from the module's calculation script in [docs/review-notebook](docs/review-notebook/). Tasks can also live outside the repository: `--tasks "/path/to/private-tasks/*"`.
+
+## Review Notebook
+
+[A Review Notebook for Civil Engineers to Evaluate Frontier Models](docs/review-notebook/README.md) is written for two readers: the engineer who wants the fundamentals back in hand, and the evaluator who needs to know where a model's structural reasoning can go wrong. Every section has the idea in plain words, a worked example with a figure (every number computed in a script, checked two ways and again by an independent reviewer), a practice problem, a trap to test on AI models, and the check a review agent should run with a tool rather than from memory.
+
+| Module | Sections | Figures | Tasks |
+|---|---|---|---|
+| 1. Load path and static equilibrium | 31 | 34 | `str-lp-*` (8) |
+| 2. Loads and load combinations (ASCE 7-22 and Eurocodes) | 28 | 28 | `str-ld-*` (8) |
+| 3. Structural analysis (ACI 318-19 and Eurocodes) | 23 | 23 | `str-an-*` (8) |
+
+Modules 4 to 9 (section behaviour, reinforced concrete design, stability, dynamics and seismic, foundations, steel) are planned. The scripts `module-0N-calc.py` reproduce every number (module 3 uses the small frame solver `frame2d.py`). Code clauses are pointers to check in the edition in force; no code text is reproduced. The traps are hypotheses until they are measured. Web edition: [tnega.app/notebook](https://www.tnega.app/notebook/).
+
+## Small models: pilot and examples
+
+- **[Edge models pilot](docs/edge-models-pilot/README.md)** (4 December 2026). LFM2.5-24B-A2B earned 10 of 16 items and LFM3-1.7B 4 of 16 on six notebook tasks, asked in the Liquid Playground with web search off, one answer per task. Both stated a live load reduction rule that is not in ASCE 7-22; the larger model got the mechanics right (7 of 8 items) and missed every step that needed a clause it had to know.
+- **[examples/lfm-structural-review](examples/lfm-structural-review/README.md)** scores any model behind an OpenAI-compatible endpoint (llama-server, LM Studio, Ollama, Liquid's API, or other models through a LiteLLM proxy) on the 24 notebook tasks, item by item against the keys, with `review_eval.py` and a notebook. The two pilot runs are in its `results/`.
+- **[examples/lfm-structural-review-grpo](examples/lfm-structural-review-grpo/README.md)** trains LFM3-1.7B with GRPO and LoRA to review a slab designer's punching shear check to ACI 318-19 (SI units). A generator draws the tasks and computes their keys, three quarters of the checks carry one error engineers make in practice, and the reward is 0 when the verdict is wrong, otherwise the share of eight items within tolerance. The generator and reward are tested offline (`tests/test_grpo_example.py`); the notebook needs a GPU and has not been run end to end yet, so it has no results.
+
+## Options in detail
+
+### Trials per model
+
+`--k` sets the trials per task for every model; a number after a colon sets it per model:
+
+```
+python3 -m harness.run run --models claude-haiku-5-5:3 claude-sonnet-5-5:2 claude-opus-5-5:1 --tasks "..."
+```
+
+### Key-scored tasks
+
+```json
+"key_file": "key.md",
+"items": [{"id": "1", "points": 2, "required": true}, {"id": "2", "points": 1}],
+"max_score": 15,
+"pass_score": 11,
+"judge_note": "optional note to the grader"
+```
+
+The report shows each trial's score.
+
+### Tasks that need computation (`"code_execution": true`)
+
+The model under test gets a Python sandbox (Anthropic's code execution tool by default); CSV and other data files are uploaded into it as well as shown in the prompt. Use this for tasks whose honest solution is a calculation a professional would run in software: without it, models can spend their whole output budget computing in their head and return no answer.
+
+`--sandbox local` gives every model the same sandbox instead of each provider's own tool: a `run_python` tool that runs the model's code in a fresh folder holding the task files under their real names, with the same time limit per call and the same turn limit (`--max-turns`, default 25) for every model. On macOS the code runs under `sandbox-exec` with no network, writes only inside its folder and no API keys in its environment (`python3 -m harness.sandbox` checks this). On Linux it refuses unless `EEH_UNSAFE_SANDBOX=1` is set, which gives no network or file isolation: use that only in a throwaway container. Every request, tool call and result is written to `runs/<name>/traces/`; `python3 -m harness.trace_view` prints them.
+
+### Gemini models
+
+Gemini runs through Vertex AI (Google Cloud's Agent Platform) with the same prompt, files and system prompt as Claude, and Gemini's own Python sandbox for code-execution tasks unless `--sandbox local` is set. It can also be a second grader.
+
+```
+export GOOGLE_API_KEY=...                  # Agent Platform API key, kept in your shell only; its project is billed
+export GOOGLE_CLOUD_PROJECT=<project-id>   # requests go to the project's global endpoint (needed for gemini-4-argon)
+python3 -m harness.run run --models claude-sonnet-5-5:2 gemini-4-argon:2 gemini-3.8-flash:2 \
+  --judge claude-opus-5-5 --tasks "/path/to/tasks/*" --name cross-1
+```
+
+Use the model ids shown in Model Garden.
+
+### Two graders
+
+`--judge claude-opus-5-5 gemini-4-argon` grades every answer with both, blind to which model wrote it, and adds the agreement statistics to the report. A failed second grader does not fail the row: `--resume` or `regrade --only-errors` grades only what is missing, without paying the primary again.
+
+### Equipped grader (`--judge-tools`)
+
+For key-scored tasks the grader can check an answer instead of only reading it: code execution to recompute the numbers, the task's input files to check the figures taken from them, and the local code library (`--ref-lib`) through client tools that run on your machine, so the library is never uploaded. The grader still scores by the key, and lists possible problems in the key itself under "Grader flags for human review".
+
+```
+python3 -m harness.run run --models claude-haiku-5-5 --k 3 --tasks "/path/to/tasks/*" --judge-tools --ref-lib ~/path/to/code-ref-mcp
+```
+
+### The code library (optional, local)
+
+Models often apply a superseded edition of a standard with full confidence. With a local reference library (the index built by a private code-ref MCP: `refs.sqlite` plus `sources.json`, set with `--ref-lib` or `CODE_REF_DIR`), the harness pulls short current-edition excerpts for each task's `ref_queries` and gives them to the grader, so an answer that relies on an outdated clause or an invented citation fails the relevant item. `--with-refs` also shows the excerpts to the model; `--sandbox local --model-library` gives the models the library as look-up tools (list the editions, search the text, read a page). The library is never part of this repository: it can hold copyrighted standards kept for private verification.
+
+```bash
+export CODE_REF_DIR=~/path/to/code-ref-mcp
+python3 -m harness.run run --models claude-haiku-5-5 --k 3                # the grader checks against the library
+python3 -m harness.run run --models claude-haiku-5-5 --k 3 --with-refs    # the model also sees the excerpts
+```
+
+### Before the one paid run
+
+```
+python3 -m harness.run preflight --tasks "/path/to/tasks/*" --models claude-haiku-5-5 gemini-4-argon --judge claude-opus-5-5 gemini-4-argon --ping
+python3 -m harness.run run ... --dry-run
+```
+
+`preflight` checks every task (files present, key items and scores consistent, check fields in the answer format) and the API keys, and with `--ping` sends one tiny request per model, so a wrong model id fails for a few cents. Each run records the sha256 of every task's prompt, key and files in `meta.json` (`task_sha256`), so a reported result is tied to the exact task version.
+
+### Cost control and failed grading
+
+- **Two accounts, two budgets.** Claude is billed on the Anthropic Console and Gemini on Google Cloud, so `--budget-claude` and `--budget-google` are separate (`--budget` is the old name of `--budget-claude`). A grader's cost counts on its own account. A trial does not start once the account of its model or of any of its graders has reached its budget; trials already running finish and are graded. `meta.json` keeps the estimate per account and per model. These are estimates from list prices; each provider's billing page shows the billed amount.
+- **Estimate before spending.** Every run first prints a low–high estimate per model and per account, from the task files' size and an assumed output length (`--est-output`), and refuses to start if the high estimate is above a budget (`--yes` starts anyway).
+- **Caching.** Task files and the prompt are cached for an hour, so repeated trials of a task read them at a fraction of the price; the grader caches the key and task and sends only each answer new. `--warmup` (seconds) lets the first trial of each task fill the cache before the others start. In tool loops a rolling cache point means each turn pays only for what is new.
+- **A grading failure is not a model failure.** An unreadable grader reply is saved with `grade_error` and left out of the scores; `--resume` grades those rows again without calling the model under test, and fills in missing trials. Cut streams, rate limits and overloads are retried, so a half-received answer is never graded. A run directory is never overwritten without `--resume` or `--overwrite`.
+
+### Batch runs at half price (`--batch`)
+
+For a full run nobody is waiting on, `--batch` sends every plain Claude call through the Message Batches API, billed at half the standard price (the discount stacks with prompt caching): the answers of tasks without a tool loop, and the grading by graders without `--judge-tools`. All model calls go out as one batch, then all their gradings as a second; most batches end within an hour, at most 24 hours. A request that errored or expired fails only its own trial, is not charged, and `--resume` runs it again. Tool loops and Gemini models stay streamed. `regrade --batch` and `grader_check.py --batch` grade the same way.
+
+```
+python3 -m harness.run run --models claude-haiku-5-5:3 claude-sonnet-5-5:3 --judge claude-opus-5-5 --batch \
+  --tasks "/path/to/tasks/*" --name full-1
+```
+
+### Compare and regrade
+
+```
+python3 -m harness.run compare runs/<run_a> runs/<run_b> --out compare.md
+python3 -m harness.run regrade runs/<run> --tasks "/path/to/tasks/*" --name <run>-regraded
+```
+
+`compare` shows runs side by side: passes, scores, answers that never arrived, and for key-scored tasks how often each item was earned. `regrade` grades the stored answers of an earlier run again, for example after correcting a key, without calling the models; `--only-errors` regrades in place only the rows whose grading failed.
+
+## Checks and CI
+
+- **Grader check.** `python3 grader_check.py --judge claude-opus-5-5 gemini-4-argon --tasks "tasks/*"` grades the three written answers of every task with a `grader_check/` folder and compares the verdicts with `expected.json`; `--strict` exits 1 on any wrong verdict. `--judge mock-judge` tests the wiring offline only: the mock grader fails every answer that is not a mock answer, so its verdicts mean nothing.
+- **`.github/workflows/eval.yml`** runs the unit tests and the offline self-test on every push and pull request; from the Actions tab, **Run workflow** runs live models with the `ANTHROPIC_API_KEY` repository secret and fails the job if the quality gate is not met.
+- **`.github/workflows/grader-check.yml`** runs when a pull request changes a task, the grader or the grading code: the grader must pass each reference answer and fail each lure and boundary answer (a few cents, skipped without the secret). Make both required status checks on `main` so a failing check blocks the merge.
+
+## Task pipeline dashboard
+
+[dashboard/](dashboard/README.md) is a local workspace for building tasks with the method: the nine stages with the three human gates, the signed design-basis sheet, file uploads into the task folder, a check of every part the grader needs, the decision log, and model runs started and read from the page. It runs on `127.0.0.1` with the standard library only, keeps project records in a data folder outside the repository, and exports a read-only copy for a website ([tnega.app/eval](https://www.tnega.app/eval/)) without prompts, keys or traps.
+
+## Repository map
+
+| Path | What it holds |
+|---|---|
+| `harness/run.py` | Command line (`run`, `preflight`, `report`, `regrade`, `compare`, `watch`, `gate`), grading, statistics and reports |
+| `harness/api.py`, `harness/gemini.py` | Claude Messages API client with streaming, caching, batches and the mock models; Gemini through Vertex AI |
+| `harness/sandbox.py` | The shared local sandbox (`--sandbox local`) |
+| `harness/team.py`, `harness/live.py` | Team review mode and its live page |
+| `harness/refs.py`, `harness/grader_tools.py` | The local code library and the equipped grader's tools |
+| `harness/trace_view.py` | Prints the traces of a run |
+| `grader_check.py` | Tests a grader against each task's reference, lure and boundary answers |
+| `tasks/` | The 32 public tasks |
+| `docs/` | Method, results and figures, task cards, team review, edge models pilot, Review Notebook, notes on evals after release |
+| `examples/` | Small-model evaluation and GRPO training examples |
+| `dashboard/` | The task pipeline dashboard |
+| `tests/` | Offline tests of the harness and of the GRPO example |
+| `.github/` | CI workflows, issue templates for bugs and task proposals, pull request template |
+| `AGENTS.md`, `llms.txt` | Notes for coding agents, and a plain-text summary of the repository |
+| `CITATION.cff`, `CONTRIBUTING.md`, `LICENSE` | How to cite, how to contribute a task, MIT licence |
+
+Runs are written to `runs/`, which is not committed.
+
+## Limits
+
+- **Small samples.** Six hackathon tasks with 42 trials per run, mostly on one fictional parking structure in Salt Lake City under US codes; the confidence intervals above are wide for that reason. The team review is one trial.
+- **The graders are models.** They agreed on 96 to 97% of items and on every pass or fail, and the expert decided every disagreement, but item verdicts are still model judgments until adjudicated.
+- **The with-library run cannot be reproduced from this repository.** The library holds licensed standards and stays private, and the raw answers of that run are not published because they quote them. The library covers exactly the sources the tasks cite, so it is the best case for look-up.
+- **Five hackathon tasks are not public**, to keep them usable for evaluation; their aggregate results are.
+- **The small-model pilot** used one answer per task in a web playground whose sampling settings are not shown. The GRPO example has no results yet.
+- **The local sandbox isolates code only on macOS.**
+- **Costs are estimates** from list prices.
 
 ## Related work
 
-This harness is the measuring side of [Tnega](https://github.com/sabaazdn73/tnega) ([tnega.app](https://www.tnega.app)), an AI reviewer for structural drawings in development. Before that agent is trusted with real drawings, its tasks are run and graded here.
-
-The rest of my civil and structural engineering work, all public:
+This harness is the measuring side of [Tnega](https://github.com/sabaazdn73/tnega) ([tnega.app](https://www.tnega.app)), an AI reviewer for structural drawings in development: it is being built to check reinforced concrete drawings and to send every life-safety finding to an engineer, and it does not review drawings yet. Before it is trusted with real drawings, its tasks are run and graded here.
 
 | Work | What it is | Links |
 |---|---|---|
-| AI reviewer for structural drawings | The agent this harness tests. It is being built to check reinforced concrete drawings against ACI 318-19 and ASCE 7-16 and to send every life-safety finding to an engineer. It does not review drawings yet. | [tnega.app](https://www.tnega.app) · [4-minute talk](https://www.youtube.com/watch?v=JYRgS2VCLQQ) |
-| Task pipeline and results | The six micro1 Eval Hackathon tasks, each with its drawings, the nine stages it went through and its results with and without the code library. | [tnega.app/eval](https://www.tnega.app/eval/) · [walkthrough video](https://www.youtube.com/watch?v=IWcEG7c-mQU) |
-| RC Code Town | Six types of US concrete structures in 3D at true scale. Clicking a part shows the governing provisions and the errors AI models tend to make there (84 failure cards, 25 review scenarios). Some tasks in this harness are set on these buildings. | [tnega.app/town](https://www.tnega.app/town/) |
-| Review notebook, web edition | The notebook in [docs/review-notebook](docs/review-notebook/README.md) as web pages. | [tnega.app/notebook](https://www.tnega.app/notebook/) |
-| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%). Vibration-based assessment was the subject of my MSc research. | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
-| BIM practice | A free course: model one reinforced concrete building in 32 exercises with free tools. An IFC checker in the browser says, line by line, what is right. | [tnega.app/bim](https://www.tnega.app/bim/) · [code](https://github.com/sabaazdn73/open-structural-bim-course) |
-| Reclaimed steel reliability | FORM, checked by importance sampling and Monte Carlo, to calibrate the partial factor that gives a Eurocode member of reclaimed steel the same reliability as one of modern steel. | [code](https://github.com/sabaazdn73/reclaimed-steel-reliability) |
-| Pipeline damage detection with ML | Surrogate models trained on simplified FEM simulations of wall-thickness loss in a pipe. Gaussian process regression reached R² = 0.997, with uncertainty bounds. | [code](https://github.com/sabaazdn73/Pipeline-Damage-ML) |
+| RC Code Town | Six types of US concrete structures in 3D at true scale; clicking a part shows the governing provisions and the errors AI models tend to make there (84 failure cards, 25 review scenarios). Some tasks here are set on these buildings | [tnega.app/town](https://www.tnega.app/town/) |
+| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%); vibration-based assessment was the subject of my MSc research | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
+| Reclaimed steel reliability | FORM, checked by importance sampling and Monte Carlo, to calibrate the partial factor that gives a Eurocode member of reclaimed steel the same reliability as one of modern steel | [code](https://github.com/sabaazdn73/reclaimed-steel-reliability) |
+| BIM practice | A free course: one reinforced concrete building in 32 exercises with free tools, and an IFC checker in the browser | [tnega.app/bim](https://www.tnega.app/bim/) · [code](https://github.com/sabaazdn73/open-structural-bim-course) |
 
-Two sole-author papers on the tasks in this harness are under review: "Can an AI-drafted review be signed? Language model errors in concrete design review" (ISEC-2027) and "Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap" (EG-ICE 2027). The method is also published on [Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7).
+## Contribute, cite, licence
 
-## License
+Tasks from practising engineers and other experts are welcome: a Eurocode or other national-code version of a review task, other disciplines (geotechnical, fire, MEP, bridges), or other professions. [CONTRIBUTING.md](CONTRIBUTING.md) sets out the task format and how a task is checked before it is merged. Questions and ideas: [Discussions](https://github.com/sabaazdn73/expert-eval-harness/discussions) or [issues](https://github.com/sabaazdn73/expert-eval-harness/issues).
 
-MIT
+If you use the harness or its results, please cite it with [CITATION.cff](CITATION.cff) (GitHub shows a "Cite this repository" button).
+
+MIT licence.

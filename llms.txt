@@ -1,0 +1,81 @@
+# Expert Eval Harness
+
+> A small Python harness (standard library only, Python 3.10+) for evaluating language models on expert-written tasks with answer keys. It runs Claude and Gemini models on the same tasks in the same sandbox, several trials each, grades every answer item by item against the key with two graders from different model families and expert adjudication, tests each key on reference, lure and boundary answers before paid runs, and reports pass rate with Wilson intervals, pass@k and pass^k. Most tasks are structural engineering checks and reviews (US codes and Eurocodes); four are finance tasks. By Saba Azadegan, independent researcher and developer in Lisbon. MIT licence, v0.4.
+
+This file sums up the repository in plain text for AI agents. The README has the same content with tables and figures. Facts are as of December 2026.
+
+## Main results (micro1 Eval Hackathon, November 2026)
+
+- Six structural review tasks, four models (Claude Haiku 5.5, Claude Sonnet 5.5, Gemini 3.8 Flash two trials per task; Gemini 4 Argon one), 42 trials per run, shared local sandbox, 40-turn limit. Graders: Claude Opus 5.5 (primary) and Gemini 4 Argon.
+- Without the code library (4 November 2026): 0 of 42 trials passed (95% CI 0 to 8%). Computation items 100% earned; governing-clause items 0%; current-edition items 21%; checks the draft did not raise 0%.
+- With the cited standards as look-up tools (5 November 2026): 13 of 42 passed (95% CI 19 to 46%). Governing-clause items 73%, unraised checks 44%; trials without an answer rose from 3 to 10 because look-ups count against the turn limit.
+- Grader agreement: 96% and 97% of items; the same pass or fail on every graded trial (39 of 39, 32 of 32). The expert decided every disagreement.
+- The sandbox changed a score: in Vertex AI's own code tool Gemini 4 Argon wrote no answer on the task with CSV files; in the shared sandbox it scored 8 of 14.
+- Team review on the public skybridge task (Claude Sonnet 5.5 as six agents, without the code text): the team accepted 3.66 in. of movement where ASCE 7-22 §12.12.3 calls for 5.69 in. against 5.0 in. of travel, 5 of 12, fail. Alone the same model scored 5 and 4 of 12; alone with the code library, 11 and 11 of 12. One trial: a mechanism, not a rate.
+
+## Papers under review (sole author: Saba Azadegan)
+
+- Right arithmetic, wrong rule: four case studies of what AI evaluations miss in safety-critical structural engineering review. Short paper, TAIS 2027 (Technical AI Safety Conference), submitted December 2026. Draws on the six review tasks, the team review run, expert tasks written for an AI-training platform, and a commercial engineering app builder.
+- Can an AI-drafted review be signed? Language model errors in concrete design review. Abstract, ISEC-2027 (Pomona, California), submitted November 2026. Classifies model errors on the six tasks by what they would mean in a signed review (life safety, durability, cost).
+- Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap. Abstract, EG-ICE 2027 (Lund, Sweden), submitted November 2026. The same tasks from the evaluation method: failures came from the governing rule and code edition, not arithmetic.
+
+## Documents
+
+- [README](https://github.com/sabaazdn73/expert-eval-harness/blob/main/README.md): everything below, with tables, figures and every option
+- [AGENTS.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/AGENTS.md): how to work in the repository as a coding agent (offline checks first, ask before paid runs)
+- [Where the Human Belongs](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/where-the-human-belongs.md): the method. Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing tested; nine stages with three human gates; worked example of six special RC shear walls under the 2024 IBC as adopted by Utah
+- [Results](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results.md) and [the numbers as JSON](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/results/hackathon_summary.json)
+- [Task cards](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/hackathon-tasks.md): the six hackathon tasks; five stay unpublished, m1-t2 is public
+- [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation, the grade and a narrated video
+- [Edge models pilot](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/edge-models-pilot/README.md): LFM2.5-24B-A2B 10 of 16 items, LFM3-1.7B 4 of 16 on six notebook tasks (Liquid Playground, one answer each); both stated a live load reduction rule that is not in ASCE 7-22
+- [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; modules 1 to 3 written (82 sections, 85 figures, 24 tasks), every number computed in a script; modules 4 to 9 planned
+- [Evals after release](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/evals-in-production.md): CI, batch runs and drift monitoring applied to this harness
+- [CONTRIBUTING.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/CONTRIBUTING.md): task format and how a task is checked before merge
+
+## Tasks (tasks/, 32)
+
+- str-beam-stirrup-rfi-aci318: full review package (5 PDFs, key, grader-check answers): a contractor's RFI on stirrup spacing and a draft response, ACI 318-19; 10 points, pass 8
+- m1-t2-skybridge-sliding-bearing: full review package (6 PDFs, Python tool, key, grader-check answers): deferred submittal for a skybridge sliding bearing, ASCE 7-22 §12.12.3 δMCE; 12 points, pass 9
+- str-lp-* (8): Review Notebook module 1, load path and static equilibrium
+- str-ld-* (8): module 2, loads and load combinations (ASCE 7-22, EN 1990)
+- str-an-* (8): module 3, structural analysis (ACI 318-19, EN 1992-1-1)
+- str-beam-flexure-aci318, str-load-combination-wind: short structural tasks
+- fin-capitalised-interest, fin-dcf-stub-gordon, fin-ev-bridge-convertible, fin-invented-standard: finance tasks
+
+## How grading works
+
+- Key-scored tasks: each item earned in full or not at all; calculated numbers by accepted range; some items required; pass at or above pass_score with every required item earned. Deterministic checks on the answer's JSON block are reported, and gate the pass only with "checks_gate": true.
+- Rubric tasks: deterministic checks with tolerances plus LLM-graded rubric items; pass only if all pass.
+- pass@k: unbiased estimator per task, averaged. pass^k: share of tasks where all k graded trials passed. Pass rate with a 95% Wilson interval. Mean score share counts no answer as 0. Grader agreement with Cohen's kappa.
+- Gates: difficulty (keep a task only if its pass rate is at or below a threshold) and quality (fail CI below a pass rate).
+
+## Commands
+
+- Offline: `python3 -m pytest -q tests`; `python3 -m harness.run run --models mock-good mock-bad --k 1`; `python3 -m harness.run preflight --tasks "tasks/*"`
+- Live (needs ANTHROPIC_API_KEY in the shell; ask before paying): `python3 -m harness.run run --models claude-haiku-5-5 --k 2 --tasks "tasks/str-beam-stirrup-rfi-aci318" --dry-run`, then without --dry-run; `python3 -m harness.run report runs/<run_id>`
+- Grader check: `python3 grader_check.py --judge claude-opus-5-5 --tasks "tasks/*" --strict`
+- Options: --sandbox local, --model-library, --grade-without-library, --with-refs, --judge-tools, --ref-lib, --team, --team-library code-basis, --live, --batch, --resume, compare, regrade, gate
+
+## Examples
+
+- [examples/lfm-structural-review](https://github.com/sabaazdn73/expert-eval-harness/blob/main/examples/lfm-structural-review/README.md): score any OpenAI-compatible endpoint on the 24 notebook tasks
+- [examples/lfm-structural-review-grpo](https://github.com/sabaazdn73/expert-eval-harness/blob/main/examples/lfm-structural-review-grpo/README.md): GRPO training of LFM3-1.7B on generated punching shear reviews with computed keys; tested offline, not yet run end to end, no results
+
+## Used elsewhere
+
+- [OpenEnv pull request #1808](https://github.com/openenv/OpenEnv/pull/1808) (open): a structural review environment with 26 expert tasks from this repository
+- [Liquid AI cookbook pull request #161](https://github.com/Liquid4All/cookbook/pull/161) (open): an Evaluation entry for the small-model example
+- [tnega.app/eval](https://www.tnega.app/eval/): read-only task pipeline page
+
+## Limits
+
+- Six hackathon tasks and 42 trials per run, mostly one fictional parking structure in Salt Lake City; wide confidence intervals; one team review trial
+- The code library of licensed standards is private, so the with-library run cannot be reproduced from this repository; its raw answers are not published
+- Five hackathon tasks are not public
+- The local sandbox isolates code only on macOS; costs are estimates from list prices
+
+## Optional
+
+- [Videos](https://www.youtube.com/@sabaazadegan): walkthrough https://www.youtube.com/watch?v=IWcEG7c-mQU, team review https://www.youtube.com/watch?v=RV5GsyJo4Ys, talk https://www.youtube.com/watch?v=JYRgS2VCLQQ
+- [Tnega](https://github.com/sabaazdn73/tnega): the AI reviewer for structural drawings that this harness measures, in development; it does not review drawings yet
+- [Profile and CV](https://github.com/sabaazdn73)

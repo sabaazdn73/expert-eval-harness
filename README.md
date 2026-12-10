@@ -46,7 +46,7 @@ Listed in [awesome-ai-agents](https://github.com/slavakurilyak/awesome-ai-agents
 | **Requirements** | Python 3.10 or later, standard library only (the examples have their own requirements) |
 | **Papers** | Three sole-author papers under review, at TAIS 2027, ISEC-2027 and EG-ICE 2027 ([research outputs](#research-outputs)) |
 | **For agents** | [AGENTS.md](AGENTS.md) says how to work in the repository; [llms.txt](llms.txt) says what is in it |
-| **Who** | Saba Azadegan, independent researcher and developer in Lisbon (MSc in Structural Engineering) |
+| **Who** | Saba Azadegan, independent researcher and developer in Lisbon (MSc in Civil Engineering – Structural Engineering) |
 | **Status** | v0.4, MIT licence. All tasks here are original; private tasks are kept outside the repository |
 
 ## Quick start
@@ -413,7 +413,7 @@ This harness is the measuring side of Tnega ([tnega.app](https://www.tnega.app))
 | Work | What it is | Links |
 |---|---|---|
 | RC Code Town | Six types of US concrete structures in 3D at true scale; clicking a part shows the governing provisions and the errors AI models tend to make there (84 failure cards, 25 review scenarios). Some tasks here are set on these buildings | [tnega.app/town](https://www.tnega.app/town/) |
-| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%); vibration-based assessment was the subject of my MSc seminar | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
+| Vasco da Gama Bridge modal study | A simplified 3D OpenSeesPy model of the cable-stayed bridge in Lisbon, calibrated to five measured natural frequencies and checked against modes it was not tuned to (4 of 5 within 8%); vibration-based assessment was the subject of the seminar in my MSc in Civil Engineering – Structural Engineering | [tnega.app/bridge/vasco-da-gama](https://www.tnega.app/bridge/vasco-da-gama/) · [code](https://github.com/sabaazdn73/tnega/tree/main/research/vasco-da-gama-modal) |
 | Reclaimed steel reliability | FORM, checked by importance sampling and Monte Carlo, to calibrate the partial factor that gives a Eurocode member of reclaimed steel the same reliability as one of modern steel | [code](https://github.com/sabaazdn73/reclaimed-steel-reliability) |
 | BIM practice | A free course: one reinforced concrete building in 32 exercises with free tools, and an IFC checker in the browser | [tnega.app/bim](https://www.tnega.app/bim/) · [code](https://github.com/sabaazdn73/open-structural-bim-course) |
 

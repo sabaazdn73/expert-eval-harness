@@ -77,11 +77,11 @@
     const st = S.process.stages;
     const human = st.filter((s) => s.gate).map((s) => s.n).join(', ');
     return `<h2>Nine stages, three human gates</h2>
-      <p class="muted">The human works where the truth is outside the model, or where an AI error would run in the same direction as the thing being tested. Gates (stages ${human}) cannot pass without a signature. Everything else is done by AI and checked at one decisive point.</p>
+      <p class="muted">The human works where the truth is outside the model, or where an AI error would run in the same direction as the thing being tested. Gates (stages ${human}) cannot pass without a signature. At every other stage AI assists, and the human checks the decisive point.</p>
       <div class="legend">${Object.keys(S.process.owners).map((o) => ownerChip(o)).join('')}</div>
       <ol class="stages">${st.map((s) => `<li class="card stage"><span class="num">${s.n}</span><div>
         <div class="stage-h"><b>${esc(s.title)}</b>${ownerChip(s.owner)}${s.gate ? '<span class="gate">HUMAN GATE</span>' : ''}</div>
-        <div class="two"><p class="who a"><span class="lab">AI</span>${esc(s.ai)}</p><p class="who h"><span class="lab">Human</span>${esc(s.human)}</p></div>
+        <div class="two"><p class="who a"><span class="lab">AI assistance</span>${esc(s.ai)}</p><p class="who h"><span class="lab">Human</span>${esc(s.human)}</p></div>
         <p class="small muted">Output: ${esc(s.output)}</p></div></li>`).join('')}</ol>`;
   }
 
@@ -100,7 +100,7 @@
       <div class="stage-h"><b>${esc(s.title)}</b>${ownerChip(s.owner)}${s.gate ? '<span class="gate">HUMAN GATE</span>' : ''}
       <span class="status st-${st.status}">${esc(STATUS[st.status])}</span>${st.date ? `<span class="small muted">${esc(st.date)}</span>` : ''}
       ${st.signed_by ? `<span class="small ok">Signed: ${esc(st.signed_by)}</span>` : ''}${st.minutes ? `<span class="small muted">${esc(st.minutes)} min human time</span>` : ''}</div>
-      <div class="two"><p class="who a"><span class="lab">AI</span>${esc(s.ai)}</p><p class="who h"><span class="lab">Human</span>${esc(s.human)}</p></div>`;
+      <div class="two"><p class="who a"><span class="lab">AI assistance</span>${esc(s.ai)}</p><p class="who h"><span class="lab">Human</span>${esc(s.human)}</p></div>`;
     if (LOCAL && st.note) h += `<p class="small"><b>Note:</b> ${esc(st.note)}</p>`;
     if (LOCAL) h += `<div class="controls">
       <select data-stage-status="${s.id}" aria-label="Status of stage ${s.n}">${Object.keys(STATUS).map((k) => `<option value="${k}"${k === st.status ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>

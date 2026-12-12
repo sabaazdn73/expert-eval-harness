@@ -118,7 +118,7 @@ All three are sole-author papers by Saba Azadegan.
 
 | Document | What it is |
 |---|---|
-| [Where the Human Belongs](docs/where-the-human-belongs.md) | The method: which steps of building an expert task a person must own, and which can go to AI ([also on Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7)) |
+| [Where the Human Belongs](docs/where-the-human-belongs.md) | The method: which steps of building an expert task a person must own, and where AI can assist ([also on Medium](https://medium.com/@sabaazadegan/where-the-human-belongs-ab775c2fa3f7)) |
 | [Results](docs/results.md) | The hackathon results in full ([article on Medium](https://medium.com/@sabaazadegan/the-ai-did-the-math-right-and-picked-the-wrong-clause-cc5308a711d3)) |
 | [Review Gauntlet](https://sabaazdn73.github.io/expert-eval-harness/gauntlet/) | The 42 trials as an interactive page ([source](docs/gauntlet/)): each trial gets the reviewer's stamp, with the code book closed or open, and each model is followed through the six tasks |
 | [Task cards](docs/hackathon-tasks.md) | The six hackathon tasks: inputs, request, items and pass line, and the seven kinds of items |
@@ -141,9 +141,9 @@ All three are sole-author papers by Saba Azadegan.
 
 ## Method: where the human belongs
 
-> Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing you are testing. Give everything else to AI.
+> Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing you are testing. Elsewhere, use AI as an assistant.
 
-[Where the Human Belongs](docs/where-the-human-belongs.md) decides each step of building a task by where its truth comes from, with four questions: is the answer inside the model or outside it (a jurisdiction, an adopted code edition, the real state of a site)? Would an AI error here run in the same direction as the thing being tested, as when the same kind of model writes the key? Is it a value judgment? Does professional responsibility attach to it? The result is nine stages with three human gates: choose the problem, sign the design basis, and give the final sign-off; AI drafts, builds files, runs and recomputes in between, and the human rules on its flags. The worked example is a check and redesign of six special reinforced concrete shear walls under the 2024 IBC as adopted by Utah, with ASCE 7-22, ACI 318-19 and the Utah amendments. The document also has a basis-of-design template and sample criteria.
+[Where the Human Belongs](docs/where-the-human-belongs.md) decides each step of building a task by where its truth comes from, with four questions: is the answer inside the model or outside it (a jurisdiction, an adopted code edition, the real state of a site)? Would an AI error here run in the same direction as the thing being tested, as when the same kind of model helps draft the key? Is it a value judgment? Does professional responsibility attach to it? The result is nine stages with three human gates: choose the problem, sign the design basis, and give the final sign-off; in between, AI assists with drafting, building files, runs and recomputing, and the human rules on every flag. The worked example is a check and redesign of six special reinforced concrete shear walls under the 2024 IBC as adopted by Utah, with ASCE 7-22, ACI 318-19 and the Utah amendments. The document also has a basis-of-design template and sample criteria.
 
 ## How a task is built and graded
 

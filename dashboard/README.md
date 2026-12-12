@@ -12,7 +12,7 @@ you export.
 ```bash
 cd expert-eval-harness
 export ANTHROPIC_API_KEY="..."            # optional; only needed to start live model runs from the page
-python3 dashboard/server.py --data ~/Documents/Codex/private-evals/dashboard
+python3 dashboard/server.py --data ~/private-evals/dashboard
 # open http://127.0.0.1:8765
 ```
 
@@ -24,7 +24,7 @@ The page shows whether a key is set in the shell that started the server. It nev
 | --- | --- | --- |
 | Tasks | Every task as a strip of the nine stages; red where the human is needed; create a task | Same, read only |
 | Task page | Design-basis sheet with signature, stage status, notes, human minutes and sign-off at each gate, accepted alternatives and lures, file uploads (inputs, prompt, key, golden files), the grader-package check, model runs and a run launcher, the decision log | Basis, stages, package check and run results |
-| Pipeline | The nine stages: what AI does, what the human does, the output, the three human gates | Same |
+| Pipeline | The nine stages: where AI assists, what the human does, the output, the three human gates | Same |
 | What the grader needs | Every part of a task package and the basis-of-design fields | Same |
 
 Uploads go into the task folder itself: input files to `files/` (and into `task.json`), the prompt to
@@ -37,12 +37,12 @@ choose and a `--max-calls` cap, and show the log live. Results appear on the tas
 
 Stages 1, 2 and 9 cannot be marked done without a signature. Stage 2 is the design basis: open the
 official sources and read the amendments clause by clause for every provision the task uses before you sign.
-Every other stage is done by AI and checked by the human at one decisive point, which the page names.
+At every other stage AI assists, and the human checks the decisive point, which the page names.
 
 ## The public page
 
 ```bash
-python3 dashboard/server.py --data ~/Documents/Codex/private-evals/dashboard --export ~/path/to/site/eval
+python3 dashboard/server.py --data ~/private-evals/dashboard --export ~/path/to/site/eval
 ```
 
 Only tasks you mark "Show this task on the public page" are exported, and only their progress, sign-off

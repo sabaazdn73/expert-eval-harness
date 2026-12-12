@@ -1,14 +1,14 @@
 # Where the Human Belongs
 
-**A human–AI division of labor for building expert evaluation tasks, shown on a structural engineering example**
+**Where the human must check, and where AI can assist, in building expert evaluation tasks, shown on a structural engineering example**
 
 Saba Azadegan, structural engineer (MSc) · October 2026, corrected November 1, 2026 (see [Correction](#correction-utah-amendments))
 
 ## The core idea
 
-Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing you are testing. Give everything else to AI.
+Put the human where the truth lives outside the model, or where the model's error runs in the same direction as the thing you are testing. Elsewhere, use AI as an assistant.
 
-Many evaluation pipelines ask experts to type the prompt, the answer key and the explanations by hand. In my experience, that is the part AI does well: drafting, formatting, keeping files consistent, and repeating calculations. The part AI does badly is knowing facts that sit outside its training data and change over time.
+Many evaluation pipelines spend most of the expert's time on typing and formatting. In my experience, AI is a useful assistant there: with drafting, formatting, keeping files consistent and repeating calculations. What it cannot be relied on for is knowing facts that sit outside its training data and change over time.
 
 In structural engineering the clearest case is the design basis:
 
@@ -28,40 +28,40 @@ The same pattern holds in other fields that depend on local, versioned reference
 | Finance and accounting | Standard (GAAP or IFRS), effective year, national tax rules |
 | Medicine | Guideline version, country or region, approved drugs in that region |
 
-## Who does what
+## Where the human checks
 
-For each step, ask "where does the truth for this step come from?", not "who should type it?". Four questions decide the split:
+For each step, ask "where does the truth for this step come from?", not "who should type it?". Four questions decide where the human's own check is needed:
 
 1. **Is the answer inside the model or outside it?** Examples of outside: the jurisdiction, the adopted code, the real state of the site. If it is outside, a human confirms the source and signs it.
-2. **Would an AI error here run in the same direction as the thing we are testing?** If the same kind of model writes the answer key, the key shares the model's blind spots. AI can still build it, but an independent path must check it: a script, a different model, or a hand calculation.
+2. **Would an AI error here run in the same direction as the thing we are testing?** If the same kind of model helps draft the answer key, the key can share the model's blind spots. AI can still assist, but an independent path must check it: a script, a different model, or a hand calculation.
 3. **Is this a value judgment?** Examples: what counts as a serious error, what the task should be about, what risk is acceptable. These belong to the human.
 4. **Does professional responsibility attach to it?** If so, the human gives the final approval.
 
-If all four answers are "no", AI does the step.
+If all four answers are "no", the step is routine work where AI can assist.
 
 The first two questions form a simple grid:
 
 | | Truth inside the model | Truth outside the model |
 | --- | --- | --- |
-| **AI error correlated with what we test** | AI builds, an independent path checks: golden solution, criteria, answer key | Human leads: design basis, task idea, definition of a serious error, final sign-off |
-| **AI error not correlated** | AI only: writing, formatting, file consistency, repeated calculations | AI finds, human confirms: legal source, site data, standard edition, construction status |
+| **AI error correlated with what we test** | AI assists, an independent path checks: golden solution, criteria, answer key | Human leads: design basis, task idea, definition of a serious error, final sign-off |
+| **AI error not correlated** | Routine work with AI assistance: writing, formatting, file consistency, repeated calculations | AI helps find, human confirms: legal source, site data, standard edition, construction status |
 
-The result is less human time overall, spent only where it changes the outcome.
+The result is less time on routine work, and the human's time goes where it changes the outcome.
 
 ## The process: nine stages, three human gates
 
 ```mermaid
 flowchart TD
     S1["1. Choose the problem<br/>(human)"]:::human --> S2["2. Design basis<br/>(human signs)"]:::human
-    S2 --> S3["3. Trap design and private solution<br/>AI solves by script, human approves the branch"]
-    S3 --> S4["4. Cheap difficulty test<br/>AI runs, human judges"]
+    S2 --> S3["3. Trap design and private solution<br/>scripted with AI assistance, human approves the branch"]
+    S3 --> S4["4. Cheap difficulty test<br/>blind model runs, human judges"]
     S4 -. "not hard enough" .-> S3
-    S4 --> S5["5. Build input files and audit<br/>AI builds, human rules on flags"]
-    S5 --> S6["6. Prompt and final runs<br/>AI drafts, human judges failures"]
+    S4 --> S5["5. Build input files and audit<br/>built with AI assistance, human rules on flags"]
+    S5 --> S6["6. Prompt and final runs<br/>human writes the prompt, judges failures"]
     S6 -. "task changed" .-> S5
-    S6 --> S7["7. Expected-answer description and golden solution<br/>AI scripts, human checks assumptions"]
+    S6 --> S7["7. Expected-answer description and golden solution<br/>scripted with AI assistance, human checks assumptions"]
     S7 -. "flaw in a file" .-> S5
-    S7 --> S8["8. Criteria or answer key<br/>AI drafts, human spot-checks"]
+    S7 --> S8["8. Criteria or answer key<br/>drafted with AI assistance, human checks the decisive numbers"]
     S8 --> S9["9. QC and final sign-off<br/>(human)"]:::human
     classDef human fill:#e3eefc,stroke:#2f6fd6,stroke-width:2px
 ```
@@ -143,7 +143,7 @@ Blind runs used only the prompt and the files, with no code text.
 
 ### 5. Input files and audit
 
-AI built six files:
+I built six files, with AI assistance:
 
 - draft sheets S-001, S-201 and S-401;
 - ETABS story and pier tables (xlsx);
@@ -152,7 +152,7 @@ AI built six files:
 - an email thread;
 - a geotechnical letter.
 
-An AI audit found no answer leakage, and the numbers tied from seismic weight through to the drawings. It raised four flags:
+An audit with AI assistance found no answer leakage, and the numbers tied from seismic weight through to the drawings. It raised four flags:
 
 - the ETABS export was too clean;
 - the invented names followed a typical AI pattern;
@@ -197,7 +197,7 @@ The human decided which flags to fix and which traps to keep on purpose.
 
 ### 8. Criteria
 
-AI drafts the criteria from the golden solution and the runs, with a negative criterion for each serious error. The human spot-checks the decisive numbers and ranges. Samples are in the templates below.
+The criteria are drafted from the golden solution and the runs with AI assistance, with a negative criterion for each serious error. The human checks the decisive numbers and ranges. Samples are in the templates below.
 
 ### 9. QC and sign-off
 

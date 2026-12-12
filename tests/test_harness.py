@@ -461,9 +461,9 @@ class Providers(unittest.TestCase):
     def test_separate_meters_and_budgets(self):
         api.set_budget(1.0, "anthropic")
         api.set_budget(100.0, "google")
-        api._charge("gemini-4-argon", {"input_tokens": 1_000_000})  # $2 on Google
+        api._charge("gemini-4-argon", {"input_tokens": 1_000_000})  # $4 on Google
         by = api.spent_by_provider()
-        self.assertAlmostEqual(by["google"], 2.0)
+        self.assertAlmostEqual(by["google"], 4.0)
         self.assertAlmostEqual(by["anthropic"], 0.0)
         api.check_budget("anthropic")  # Google spend does not touch the Claude budget
         api._charge("claude-opus-5-5", {"input_tokens": 300_000})  # $1.20 on Anthropic

@@ -144,8 +144,8 @@ PRICES = {  # model prefix: (input, output, cache-read multiplier)
     "claude-opus-5-5": (4.0, 20.0, 0.05),
     "claude-fable-5-1": (10.0, 50.0, 0.025),
     # Gemini on Vertex AI (Agent Platform pricing page, global endpoint, Standard tier, checked 2026-11-02):
-    # Argon introductory price until 30 Nov 2026 (then 4 / 20); 3.8 Flash introductory until 31 Dec 2026 (then 1.5 / 7.5)
-    "gemini-4-argon": (2.0, 10.0, 0.05),
+    # Argon introductory price ended 30 Nov 2026 (2 / 10 before); 3.8 Flash introductory until 31 Dec 2026 (then 1.5 / 7.5)
+    "gemini-4-argon": (4.0, 20.0, 0.05),
     "gemini-3.8-flash": (0.75, 3.75, 0.1),
     "gemini-3.1-pro": (2.0, 12.0, 0.1),
     "gemini-3-flash": (0.5, 3.0, 0.1),

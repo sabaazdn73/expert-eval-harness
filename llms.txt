@@ -4,7 +4,7 @@
 
 This file sums up the repository in plain text for AI agents. The README has the same content with tables and figures. Facts are as of December 2026.
 
-Listed in awesome-ai-agents under Evaluation Frameworks: https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md
+Listed in awesome-ai-agents under Evaluation Frameworks: https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md and in awesome-ai-eval under Tools > Frameworks: https://github.com/Vvkmnn/awesome-ai-eval
 
 ## Main results (micro1 Eval Hackathon, November 2026)
 

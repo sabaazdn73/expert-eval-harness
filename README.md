@@ -8,7 +8,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](AGENTS.md)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](AGENTS.md)
 
-Listed in [awesome-ai-agents](https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md) under Evaluation Frameworks.
+Listed in [awesome-ai-agents](https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/evaluation-frameworks.md) under Evaluation Frameworks and in [awesome-ai-eval](https://github.com/Vvkmnn/awesome-ai-eval) under Tools > Frameworks.
 
 ![Structural Review Eval: the six tasks, and each model's mean score and pass rate in the shared sandbox and with the code library](docs/structural-review-eval.png)
 

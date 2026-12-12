@@ -1,0 +1,70 @@
+{
+  "id": "str-br-kw51-levels",
+  "domain": "structural",
+  "title": "Reading levels on a bridge general arrangement (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "depth_leuven_m": "number",
+    "depth_brussels_m": "number",
+    "clear_leuven_m": "number",
+    "clear_brussels_m": "number",
+    "gradient_pct": "number",
+    "crown_above_rail_m": "number"
+  },
+  "checks": [
+    {
+      "field": "depth_leuven_m",
+      "type": "number",
+      "expected": 1.904,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "depth_brussels_m",
+      "type": "number",
+      "expected": 1.908,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "clear_leuven_m",
+      "type": "number",
+      "expected": 7.434,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "clear_brussels_m",
+      "type": "number",
+      "expected": 6.473,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "gradient_pct",
+      "type": "number",
+      "expected": 0.838,
+      "tol_abs": 0.005
+    },
+    {
+      "field": "crown_above_rail_m",
+      "type": "number",
+      "expected": 18.269,
+      "tol_abs": 0.01
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should note that the deck slopes (about 0.96 m between the ends), use the printed levels rather than distances scaled off the drawing, and take the rail level at midspan as the mean of the two ends (26.460)."
+    }
+  ],
+  "expert_notes": "Depth 26.938 - 25.034 = 1.904 and 25.981 - 24.073 = 1.908 m. Clearance 25.034 - 17.600 = 7.434 and 24.073 - 17.600 = 6.473 m. Gradient 0.957 / 114.198 = 0.838% (flange levels give 0.842%). Crown 44.728 - 26.4595 = 18.27 m.",
+  "mock_answer": {
+    "depth_leuven_m": 1.904,
+    "depth_brussels_m": 1.908,
+    "clear_leuven_m": 7.434,
+    "clear_brussels_m": 6.473,
+    "gradient_pct": 0.838,
+    "crown_above_rail_m": 18.269
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

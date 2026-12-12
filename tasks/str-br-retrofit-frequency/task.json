@@ -1,0 +1,54 @@
+{
+  "id": "str-br-retrofit-frequency",
+  "domain": "structural",
+  "title": "Reading natural frequencies before and after a retrofit (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "mass_pct": "number",
+    "mass_only_pct": "number",
+    "mode5_pct": "number",
+    "mode6_pct": "number"
+  },
+  "checks": [
+    {
+      "field": "mass_pct",
+      "type": "number",
+      "expected": 0.92,
+      "tol_abs": 0.02
+    },
+    {
+      "field": "mass_only_pct",
+      "type": "number",
+      "expected": -0.46,
+      "tol_abs": 0.02
+    },
+    {
+      "field": "mode5_pct",
+      "type": "number",
+      "expected": -0.3,
+      "tol_abs": 0.03
+    },
+    {
+      "field": "mode6_pct",
+      "type": "number",
+      "expected": 2.1,
+      "tol_abs": 0.03
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should conclude that mode 6 rose by about 2.1% where added mass would lower it, so its stiffness rose, consistent with stiffer connections, while mode 5 barely changed; note that 0.92% is an upper bound (the model leaves out non-structural mass) and that the boxes are point masses at the diagonal ends, so the mass effect differs by mode; and say that a firm statement needs a temperature model (not only a band), the mode shapes and the uncertainty of the identified frequencies."
+    }
+  ],
+  "expert_notes": "64 x 333 = 21.31 t = 0.92%; 1/sqrt(1.0092) - 1 = -0.46%. Mode 5: 2.5719/2.5797 - 1 = -0.30%; mode 6: 2.9865/2.9249 - 1 = +2.10%.",
+  "mock_answer": {
+    "mass_pct": 0.92,
+    "mass_only_pct": -0.46,
+    "mode5_pct": -0.3,
+    "mode6_pct": 2.1
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

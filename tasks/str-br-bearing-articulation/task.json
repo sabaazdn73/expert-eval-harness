@@ -1,0 +1,46 @@
+{
+  "id": "str-br-bearing-articulation",
+  "domain": "structural",
+  "title": "Bearing layout of a tied-arch bridge (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "restrain_x": "number",
+    "restrain_y": "number",
+    "thermal_mm": "number"
+  },
+  "checks": [
+    {
+      "field": "restrain_x",
+      "type": "number",
+      "expected": 2,
+      "tol_abs": 0
+    },
+    {
+      "field": "restrain_y",
+      "type": "number",
+      "expected": 2,
+      "tol_abs": 0
+    },
+    {
+      "field": "thermal_mm",
+      "type": "number",
+      "expected": 13.7,
+      "tol_abs": 0.1
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that the layout lets the bridge expand away from Brussels while the south line guides it sideways; that the general list does not say which bearings it means, while the bearing drawing is the document for the superstructure bearings and hands the type to the contractor and his approved shop drawings; that the as-built record (shop drawings, inspection) governs for the existing bridge; and that the research on the built bridge names pot bearings, so a model should not assume elastomeric bearings under the arch."
+    }
+  ],
+  "expert_notes": "Along: the two Brussels bearings (fixed, longitudinally fixed). Across: the two south bearings (fixed, transversely fixed). 12e-6 x 10 x 114.198 = 13.70 mm.",
+  "mock_answer": {
+    "restrain_x": 2,
+    "restrain_y": 2,
+    "thermal_mm": 13.7
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

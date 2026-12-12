@@ -1,0 +1,78 @@
+{
+  "id": "str-br-steel-grades",
+  "domain": "structural",
+  "title": "Reading steel grades on a bridge drawing (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "J2_energy_J": "number",
+    "J2_temp_C": "number",
+    "K2_energy_J": "number",
+    "J0_temp_C": "number",
+    "Z25_reduction_pct": "number",
+    "S355_fy_25mm_MPa": "number",
+    "S355_fy_45mm_MPa": "number"
+  },
+  "checks": [
+    {
+      "field": "J2_energy_J",
+      "type": "number",
+      "expected": 27,
+      "tol_abs": 0
+    },
+    {
+      "field": "J2_temp_C",
+      "type": "number",
+      "expected": -20,
+      "tol_abs": 0
+    },
+    {
+      "field": "K2_energy_J",
+      "type": "number",
+      "expected": 40,
+      "tol_abs": 0
+    },
+    {
+      "field": "J0_temp_C",
+      "type": "number",
+      "expected": 0,
+      "tol_abs": 0
+    },
+    {
+      "field": "Z25_reduction_pct",
+      "type": "number",
+      "expected": 25,
+      "tol_abs": 0
+    },
+    {
+      "field": "S355_fy_25mm_MPa",
+      "type": "number",
+      "expected": 345,
+      "tol_abs": 0
+    },
+    {
+      "field": "S355_fy_45mm_MPa",
+      "type": "number",
+      "expected": 335,
+      "tol_abs": 0
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should map S235J2G3 to S235J2+N and S355K2G3 to S355K2+N in EN 10025-2:2004 (G3 being a delivery condition of the 1993 edition, normalized or normalized rolled), explain Z25 as a through-thickness class of EN 10164, and use the yield strength for the thickness (S355 is 355 MPa only up to 16 mm)."
+    }
+  ],
+  "expert_notes": "SCI, Steel material properties: JR 27 J at 20 C, J0 27 J at 0 C, J2 27 J at -20 C, K2 40 J at -20 C. SCI GN 3.02: Z15, Z25, Z35 = 15, 25, 35% average reduction of area. ArcelorMittal correspondence: S235J2G3 = S235J2+N, S235J2G4 = S235J2, S355K2G3 = S355K2+N. S355 in EN 10025-2 (SCI table): 355 up to 16 mm, 345 over 16 up to 40 mm, 335 over 40 up to 63 mm.",
+  "mock_answer": {
+    "J2_energy_J": 27,
+    "J2_temp_C": -20,
+    "K2_energy_J": 40,
+    "J0_temp_C": 0,
+    "Z25_reduction_pct": 25,
+    "S355_fy_25mm_MPa": 345,
+    "S355_fy_45mm_MPa": 335
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

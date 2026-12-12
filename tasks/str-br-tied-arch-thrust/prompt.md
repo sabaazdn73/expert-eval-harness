@@ -1,0 +1,5 @@
+One arch plane of railway bridge KW51 carries a uniform permanent load of 97.463 kN/m over the whole deck, 116.316 m long. The bearings are 1.059 m in from each end of the deck (114.198 m apart): fixed at the Brussels end and free to slide along the bridge at the Leuven end. The arch axis is 19.241 m above the tie axis at midspan.
+
+Treat the whole permanent load as uniform along the deck (a simplification). Please give (a) the simply supported moment at midspan, M0, including the short overhangs; (b) the tie force at midspan by H = M0 / f; (c) say what the simplification and the choice of f leave out; and (d) explain what happens to the tie force and to the abutments if the Leuven bearing cannot slide (for example a seized bearing, or an analysis model with both ends pinned).
+
+Data: KW51 blueprints and finite element model, K. Maes, M. van de Velde and G. Lombaert, Zenodo 2025, doi:10.5281/zenodo.17366771; monitoring data, K. Maes and G. Lombaert, Zenodo 2020, doi:10.5281/zenodo.3745914; both CC BY-NC-SA 4.0.

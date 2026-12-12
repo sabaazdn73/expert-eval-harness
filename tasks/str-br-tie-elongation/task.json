@@ -1,0 +1,54 @@
+{
+  "id": "str-br-tie-elongation",
+  "domain": "structural",
+  "title": "How far the free bearing of a tied arch moves (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "elong_girder_mm": "number",
+    "elong_deck_mm": "number",
+    "thermal_us_mm": "number",
+    "thermal_en_mm": "number"
+  },
+  "checks": [
+    {
+      "field": "elong_girder_mm",
+      "type": "number",
+      "expected": 61.1,
+      "tol_abs": 0.8
+    },
+    {
+      "field": "elong_deck_mm",
+      "type": "number",
+      "expected": 19.1,
+      "tol_abs": 0.4
+    },
+    {
+      "field": "thermal_us_mm",
+      "type": "number",
+      "expected": 13.36,
+      "tol_abs": 0.1
+    },
+    {
+      "field": "thermal_en_mm",
+      "type": "number",
+      "expected": 13.7,
+      "tol_abs": 0.1
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should explain that the tie stretches under the permanent load, so part of the +106 mm is the elongation of the tie and not temperature, that how much depends on how much of the deck works with the girder (here about 19 to 60 mm), and that the drawing does not split the rest between temperature and other actions."
+    }
+  ],
+  "expert_notes": "8,220 x 114.198 / (200e6 x 0.07688) = 61.1 mm (frame2d, with the tie force falling towards the ends: 58.9 mm); 8,220 x 114.198 / (200e6 x 0.2453) = 19.1 mm. AASHTO 6.4.1: 6.5e-6 per F = 11.7e-6 per C, 13.36 mm per 10 K; 12e-6: 13.70 mm.",
+  "mock_answer": {
+    "elong_girder_mm": 61.1,
+    "elong_deck_mm": 19.1,
+    "thermal_us_mm": 13.36,
+    "thermal_en_mm": 13.7
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

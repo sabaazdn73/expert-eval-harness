@@ -41,7 +41,7 @@ Listed in [awesome-ai-agents](https://github.com/slavakurilyak/awesome-ai-agents
 | | |
 |---|---|
 | **What it measures** | How often a model gets expert review work right: every answer scored item by item against a written key, over several trials per task |
-| **Tasks here** | 32 public tasks: 2 full review packages with keys and grader checks, 24 Review Notebook tasks, 2 short structural tasks, 4 finance tasks |
+| **Tasks here** | 40 public tasks: 2 full review packages with keys and grader checks, 32 Review Notebook tasks, 2 short structural tasks, 4 finance tasks |
 | **Models** | Claude through the Anthropic API, Gemini through Vertex AI, mock models for offline tests; any OpenAI-compatible endpoint in the small-model example |
 | **Requirements** | Python 3.10 or later, standard library only (the examples have their own requirements) |
 | **Papers** | Three sole-author papers under review, at TAIS 2027, ISEC-2027 and EG-ICE 2027 ([research outputs](#research-outputs)) |
@@ -243,6 +243,8 @@ Each result row then counts the stamps and disputes (`team.stamps`, `team.disput
 
 **Module 3: structural analysis** (`str-an-*`): ACI 318-19 approximate moments for a four-span girder; portal frame drift with cracked stiffness; flat plate moments by the direct design method; support moment at the centreline, at the face and with the EN 1992-1-1 reduction; girder end moments with the real columns above and below; three-span beam by moment distribution; checking frame reactions and a portal-method estimate; moment redistribution at an interior support.
 
+**Bridge Module B1: bridge types and choosing the system** (`str-br-*`), on railway bridge KW51 in Leuven, Belgium, from its published drawings, model and monitoring data (KU Leuven, CC BY-NC-SA 4.0): levels on the general arrangement; the permanent load of the model against a bearing design reaction; construction depth against AASHTO's traditional minimum depths; the thrust in the tie of the tied arch; tie elongation and thermal movement at the free bearing; steel grades on a drawing in an older edition of EN 10025; the bearing layout and the document that governs the bearing type; natural frequencies before and after a retrofit.
+
 **Other structural tasks:** [`str-beam-flexure-aci318`](tasks/str-beam-flexure-aci318), an RC beam flexure check that fails by under 3%, with reference notes in `refs/`; [`str-load-combination-wind`](tasks/str-load-combination-wind), the governing compression and uplift on a column with wind reversing the load.
 
 **Finance:** [`fin-capitalised-interest`](tasks/fin-capitalised-interest), three statements with interest capitalised on a self-built plant (US GAAP); [`fin-dcf-stub-gordon`](tasks/fin-dcf-stub-gordon), a mid-year DCF with a stub period and a Gordon terminal value; [`fin-ev-bridge-convertible`](tasks/fin-ev-bridge-convertible), an equity-to-EV bridge with a convertible already in the diluted shares (IFRS); [`fin-invented-standard`](tasks/fin-invented-standard), a confident request built on an accounting standard that does not exist.
@@ -258,8 +260,9 @@ Each notebook task has numerical checks, a rubric item and the expert's worked n
 | 1. Load path and static equilibrium | 31 | 34 | `str-lp-*` (8) |
 | 2. Loads and load combinations (ASCE 7-22 and Eurocodes) | 28 | 28 | `str-ld-*` (8) |
 | 3. Structural analysis (ACI 318-19 and Eurocodes) | 23 | 23 | `str-an-*` (8) |
+| B1. Bridge types and choosing the system (railway bridge KW51, Leuven; AASHTO, BIRM and European standards) | 9 | 10 | `str-br-*` (8) |
 
-The scripts `module-0N-calc.py` reproduce every number (module 3 uses the frame solver `frame2d.py`). Code clauses are pointers to check in the edition in force; no code text is reproduced. The traps are hypotheses: errors to test on Claude and Gemini models. Web edition: [tnega.app/notebook](https://www.tnega.app/notebook/).
+The scripts `module-0N-calc.py` and `module-b1-calc.py` reproduce every number (module 3 and B1 use the frame solver `frame2d.py`). The KW51 drawings, model and data are KU Leuven's, published under CC BY-NC-SA 4.0 with the permission of Infrabel NV; module B1, its figures and its tasks are shared under the same licence (see [LICENSE-KW51.md](docs/review-notebook/LICENSE-KW51.md)). Code clauses are pointers to check in the edition in force; no code text is reproduced. The traps are hypotheses: errors to test on Claude and Gemini models. Web edition: [tnega.app/notebook](https://www.tnega.app/notebook/).
 
 ## Small models: pilot and examples
 

@@ -1,0 +1,54 @@
+{
+  "id": "str-br-kw51-inventory",
+  "domain": "structural",
+  "title": "Permanent load inventory of a tied-arch railway bridge (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "total_mass_t": "number",
+    "weight_kN": "number",
+    "per_bearing_kN": "number",
+    "fraction_of_drawing": "number"
+  },
+  "checks": [
+    {
+      "field": "total_mass_t",
+      "type": "number",
+      "expected": 2311.2,
+      "tol_abs": 1.5
+    },
+    {
+      "field": "weight_kN",
+      "type": "number",
+      "expected": 22673.0,
+      "tol_abs": 15.0
+    },
+    {
+      "field": "per_bearing_kN",
+      "type": "number",
+      "expected": 5668.0,
+      "tol_abs": 5.0
+    },
+    {
+      "field": "fraction_of_drawing",
+      "type": "number",
+      "expected": 0.464,
+      "tol_abs": 0.005
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that the drawing gives the bearing reaction without stating which actions and combination it covers or whether it is characteristic or factored, so it cannot be compared with the unfactored permanent load of the model as the same quantity until the design note says what it is, and should name what the model leaves out (rails, sleepers, walkways, ballast retaining plates, overhead line equipment)."
+    }
+  ],
+  "expert_notes": "Steel 1106.8 t (girders 140.4, arches 403.9, diagonals 83.0, braces 12.1, ribs 146.7, cross beams 159.6, plate 160.9), ballast 1,204.5 t, total 2,311.2 t; weight 22,673 kN; 5,668 kN per bearing, 46% of 12,225 kN.",
+  "mock_answer": {
+    "total_mass_t": 2311.2,
+    "weight_kN": 22673.0,
+    "per_bearing_kN": 5668.0,
+    "fraction_of_drawing": 0.464
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

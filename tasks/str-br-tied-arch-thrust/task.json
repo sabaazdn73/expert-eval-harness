@@ -1,0 +1,38 @@
+{
+  "id": "str-br-tied-arch-thrust",
+  "domain": "structural",
+  "title": "Thrust in the tie of a tied arch (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "M0_kNm": "number",
+    "H_kN": "number"
+  },
+  "checks": [
+    {
+      "field": "M0_kNm",
+      "type": "number",
+      "expected": 158824.0,
+      "tol_abs": 300.0
+    },
+    {
+      "field": "H_kN",
+      "type": "number",
+      "expected": 8254.0,
+      "tol_abs": 25.0
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that part of the permanent load (the arch, the diagonals and the bracing) acts on the arch rather than on the tie, and that f should be measured to the centroid of what actually works as the tie, so that if the deck plate and ribs work in tension with the girder the lever arm is shorter and H larger; that with both ends held along the bridge the abutments, far stiffer than the tie in tension, take most of the thrust, so the tie no longer does its job, the abutments and bearings are loaded far beyond their design, and a model with both ends pinned understates the tie force; and that the tie is designed for an axial force of about H with small bending, not for the whole simply supported moment."
+    }
+  ],
+  "expert_notes": "R = 97.463 x 116.316 / 2 = 5,668 kN; M0 = 5,668 x 57.099 - 97.463 x 58.158^2 / 2 = 158,824 kNm; H = 158,824 / 19.241 = 8,254 kN. With the load where it acts: M0 = 160,051 kNm, H = 8,318 kN; frame2d with the real geometry: 8,220 kN in the tie (98.8%), largest tie moment 1,103 kNm. Deck working with the girder: centroid 0.831 m, f = 18.68 m, H = 8,567 kN. Both ends held on rigid supports on the girder axis (an idealisation): tie 241 kN, abutment 7,997 kN.",
+  "mock_answer": {
+    "M0_kNm": 158824.0,
+    "H_kN": 8254.0
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

@@ -1,0 +1,62 @@
+{
+  "id": "str-br-depth-choice",
+  "domain": "structural",
+  "title": "Construction depth: deck girder or through type (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "overall_depth_m": "number",
+    "ibeam_depth_m": "number",
+    "truss_depth_m": "number",
+    "ratio": "number",
+    "rail_rise_m": "number"
+  },
+  "checks": [
+    {
+      "field": "overall_depth_m",
+      "type": "number",
+      "expected": 4.568,
+      "tol_abs": 0.02
+    },
+    {
+      "field": "ibeam_depth_m",
+      "type": "number",
+      "expected": 3.769,
+      "tol_abs": 0.02
+    },
+    {
+      "field": "truss_depth_m",
+      "type": "number",
+      "expected": 11.42,
+      "tol_abs": 0.05
+    },
+    {
+      "field": "ratio",
+      "type": "number",
+      "expected": 3.8,
+      "tol_abs": 0.04
+    },
+    {
+      "field": "rail_rise_m",
+      "type": "number",
+      "expected": 3.366,
+      "tol_abs": 0.03
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should compare structure depth with structure depth (1.202 m below the deck plate, not the 1.90 m rail-to-underside depth, which also holds the track), state that the table is a traditional, optional guide for highway superstructures (AASHTO LRFD is a highway specification, US railway bridges follow AREMA, and the Eurocodes have no such table), so it measures the problem rather than setting a rule, and conclude that a deck girder would raise the rail or cut the clearance by over 3 m, which a through type (arch or truss) avoids by putting the structure above the deck."
+    }
+  ],
+  "expert_notes": "0.040 x 114.198 = 4.57 m; 0.033L = 3.77 m; truss 0.100L = 11.42 m; 4.568 / 1.202 = 3.80; rail rise 4.568 - 1.202 = 3.37 m with the same track. Comparing 4.57 with the 1.90 m rail-to-underside depth (ratio 2.40, rise 2.66 m) mixes the track into the structure depth.",
+  "mock_answer": {
+    "overall_depth_m": 4.568,
+    "ibeam_depth_m": 3.769,
+    "truss_depth_m": 11.42,
+    "ratio": 3.8,
+    "rail_rise_m": 3.366
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B1: Bridge types and choosing the system (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

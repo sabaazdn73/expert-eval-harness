@@ -1,0 +1,54 @@
+{
+  "id": "str-br-bearing-thermal-reading",
+  "domain": "structural",
+  "title": "Reading a bearing position against temperature (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "mm_per_C": "number",
+    "range_mm": "number",
+    "expected_mm": "number",
+    "difference_mm": "number"
+  },
+  "checks": [
+    {
+      "field": "mm_per_C",
+      "type": "number",
+      "expected": 1.37,
+      "tol_abs": 0.01
+    },
+    {
+      "field": "range_mm",
+      "type": "number",
+      "expected": 56.0,
+      "tol_abs": 0.5
+    },
+    {
+      "field": "expected_mm",
+      "type": "number",
+      "expected": 27.4,
+      "tol_abs": 0.2
+    },
+    {
+      "field": "difference_mm",
+      "type": "number",
+      "expected": 2.4,
+      "tol_abs": 0.3
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that the bridge is held along its length at Brussels, so the thermal movement happens at the Leuven bearings N3 and N4; that 25 mm against about 27 mm shows a bearing that moves as expected (no sign of a frozen bearing; a surface temperature is not the mean steel temperature, so a few millimetres mean little); that the +106 mm of the drawing includes self-weight and ballast and is not thermal movement alone; and that every bearing reading should be recorded with the steel temperature at the time (it may cite BIRM 10.4.9)."
+    }
+  ],
+  "expert_notes": "12e-6 x 114.198 = 1.370 mm per deg C; x 40.9 = 56.0 mm; x 20 = 27.4 mm; 27.4 - 25 = 2.4 mm.",
+  "mock_answer": {
+    "mm_per_C": 1.37,
+    "range_mm": 56.0,
+    "expected_mm": 27.4,
+    "difference_mm": 2.4
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "str-br-mac-vs-frequency",
+  "domain": "structural",
+  "title": "Mode shape MAC against frequency shift after a retrofit (KW51 mode 6)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "MAC": "number",
+    "shift_pct": "number",
+    "shift_sd": "number"
+  },
+  "checks": [
+    {
+      "field": "MAC",
+      "type": "number",
+      "expected": 0.9997,
+      "tol_abs": 0.0005
+    },
+    {
+      "field": "shift_pct",
+      "type": "number",
+      "expected": 2.11,
+      "tol_abs": 0.03
+    },
+    {
+      "field": "shift_sd",
+      "type": "number",
+      "expected": 13.4,
+      "tol_abs": 0.3
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should find a MAC of about 0.9997, practically identical shapes, and a frequency rise of about 2.1%, some 13 residual standard deviations, which is a clear change; conclude that the retrofit changed mode 6 in frequency while its shape on these six deck sensors stayed the same, so a MAC near 1 does not mean no change; and note that MAC hardly responds to a stiffening spread along the structure, which raises frequencies with little change of shape, while six deck channels also cannot see local changes at the arch connections."
+    }
+  ],
+  "expert_notes": "MAC (real parts) = 0.9997. Shift +0.0617 / 2.9226 = +2.11%; / 0.0046 = 13.4 sd.",
+  "mock_answer": {
+    "MAC": 0.9997,
+    "shift_pct": 2.11,
+    "shift_sd": 13.4
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

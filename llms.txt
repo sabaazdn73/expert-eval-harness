@@ -31,18 +31,18 @@ Listed in awesome-ai-agents under Evaluation Frameworks: https://github.com/slav
 - [Task cards](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/hackathon-tasks.md): the six hackathon tasks; five stay unpublished, m1-t2 is public
 - [Team review](https://github.com/sabaazdn73/expert-eval-harness/tree/main/docs/team-review): the conversation ([in the browser](https://sabaazdn73.github.io/expert-eval-harness/team-review/channel.html)), the grade and a narrated video; [versions.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/team-review/versions.md) sets out three versions on the same task: agents only (run, fail), the code library on the code-basis agent alone, and the engineer of record in the channel (both ready to run)
 - [Edge models pilot](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/edge-models-pilot/README.md): LFM2.5-24B-A2B 10 of 16 items, LFM3-1.7B 4 of 16 on six notebook tasks (Liquid Playground, one answer each); both stated a live load reduction rule that is not in ASCE 7-22
-- [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; three structural modules and bridge module B1 on railway bridge KW51 in Leuven (91 sections, 95 figures, 32 tasks), every number computed in a script; B1 and its tasks are CC BY-NC-SA 4.0 (KU Leuven data)
+- [Review Notebook](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/review-notebook/README.md): structural fundamentals for evaluators; three structural modules and bridge modules B1 (bridge types) and B11 (inspection, rating and monitoring) on railway bridge KW51 in Leuven (99 sections, 99 figures, 40 tasks), every number computed in a script; B1, B11 and their tasks are CC BY-NC-SA 4.0 (KU Leuven data)
 - [Evals after release](https://github.com/sabaazdn73/expert-eval-harness/blob/main/docs/evals-in-production.md): CI, batch runs and drift monitoring applied to this harness
 - [CONTRIBUTING.md](https://github.com/sabaazdn73/expert-eval-harness/blob/main/CONTRIBUTING.md): task format and how a task is checked before merge
 
-## Tasks (tasks/, 40)
+## Tasks (tasks/, 48)
 
 - str-beam-stirrup-rfi-aci318: full review package (5 PDFs, key, grader-check answers): a contractor's RFI on stirrup spacing and a draft response, ACI 318-19; 10 points, pass 8
 - m1-t2-skybridge-sliding-bearing: full review package (6 PDFs, Python tool, key, grader-check answers): deferred submittal for a skybridge sliding bearing, ASCE 7-22 §12.12.3 δMCE; 12 points, pass 9
 - str-lp-* (8): Review Notebook module 1, load path and static equilibrium
 - str-ld-* (8): module 2, loads and load combinations (ASCE 7-22, EN 1990)
 - str-an-* (8): module 3, structural analysis (ACI 318-19, EN 1992-1-1)
-- str-br-* (8): bridge module B1, bridge types and choosing the system on railway bridge KW51, Leuven (AASHTO LRFD, BIRM, EN 10025-2; KU Leuven data, CC BY-NC-SA 4.0)
+- str-br-* (16): bridge modules on railway bridge KW51, Leuven (KU Leuven data, CC BY-NC-SA 4.0): B1, bridge types and choosing the system (AASHTO LRFD, BIRM, EN 10025-2), 8 tasks; B11, inspection, rating and monitoring (23 CFR 650, 49 CFR 237, BIRM, LRFR as restated by WSDOT, tracked modal data: temperature, control chart, MAC), 8 tasks
 - str-beam-flexure-aci318, str-load-combination-wind: short structural tasks
 - fin-capitalised-interest, fin-dcf-stub-gordon, fin-ev-bridge-convertible, fin-invented-standard: finance tasks
 

@@ -1,0 +1,54 @@
+{
+  "id": "str-br-hotelling-daily",
+  "domain": "structural",
+  "title": "Hotelling T-squared on daily frequency residuals (KW51)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "T2_0510": "number",
+    "T2_0514": "number",
+    "T2_0515": "number",
+    "T2_1015": "number"
+  },
+  "checks": [
+    {
+      "field": "T2_0510",
+      "type": "number",
+      "expected": 10.8,
+      "tol_abs": 0.3
+    },
+    {
+      "field": "T2_0514",
+      "type": "number",
+      "expected": 58.8,
+      "tol_abs": 1.0
+    },
+    {
+      "field": "T2_0515",
+      "type": "number",
+      "expected": 90.7,
+      "tol_abs": 1.5
+    },
+    {
+      "field": "T2_1015",
+      "type": "number",
+      "expected": 2658.6,
+      "tol_abs": 30
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should compute T-squared = (x - mean)^T S^-1 (x - mean) with the full covariance, find all four days above 10.37, and note that 10 and 14 May are inside Phase I, where one or two days above a 99th-percentile limit learnt on 145 days are expected by construction (exactly two for an interpolated percentile), so the count is not evidence of a change; that 10 May is marginal while 14 May is far outside, in the same direction as 15 May, and worth checking in the site records; and that no cause should be stated as fact (a hypothesis flagged for checking is fine); that 15 May is the first day of the works; that 15 October, after the works, is far above the limit, mostly through modes 6 and 13 rising and mode 9 falling; and that cold days were left out because frost raises the frequencies and would trigger false alarms or inflate the limit."
+    }
+  ],
+  "expert_notes": "Daily T2 with the rounded inputs: 10 May 10.8, 14 May 58.8, 15 May 90.7, 15 Oct 2658.6 (module-b11-calc.py).",
+  "mock_answer": {
+    "T2_0510": 10.8,
+    "T2_0514": 58.8,
+    "T2_0515": 90.7,
+    "T2_1015": 2658.6
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

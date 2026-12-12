@@ -1,0 +1,54 @@
+{
+  "id": "str-br-inspection-interval-rail",
+  "domain": "structural",
+  "title": "Which inspection rule governs a railway bridge, and how often",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "days_between": "number",
+    "compliant": "number",
+    "days_to_latest": "number",
+    "nbis_tolerance_months": "number"
+  },
+  "checks": [
+    {
+      "field": "days_between",
+      "type": "number",
+      "expected": 704.0,
+      "tol_abs": 0
+    },
+    {
+      "field": "compliant",
+      "type": "number",
+      "expected": 0,
+      "tol_abs": 0
+    },
+    {
+      "field": "days_to_latest",
+      "type": "number",
+      "expected": 540.0,
+      "tol_abs": 0
+    },
+    {
+      "field": "nbis_tolerance_months",
+      "type": "number",
+      "expected": 3,
+      "tol_abs": 0
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should cite 49 CFR 237.101(a): at least once in each calendar year and not more than 540 days between successive inspections, so 704 days fails although each calendar year had one inspection; give the latest next date as 25 August 2027 (540 days, also inside calendar year 2027); say the NBIS apply to highway bridges on public roads (it may cite 23 CFR 650.303), with the 3-month tolerance of 650.311(e)(2) for intervals of 24 months or more; and, for KW51, say that the owner Infrabel sets it under Belgian rules that are not given here, without inventing an interval or applying a US rule to it."
+    }
+  ],
+  "expert_notes": "15 Jan 2025 to 20 Dec 2026 = 704 days > 540: not compliant. 3 Mar 2026 + 540 days = 25 Aug 2027 (the calendar-year rule needs one inspection in 2027, met by that date). NBIS 650.311(e)(2): up to three months after the month in which it was due, for intervals of 24 months or more.",
+  "mock_answer": {
+    "days_between": 704.0,
+    "compliant": 0,
+    "days_to_latest": 540.0,
+    "nbis_tolerance_months": 3
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

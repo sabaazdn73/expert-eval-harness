@@ -1,0 +1,70 @@
+{
+  "id": "str-br-section-loss-margin",
+  "domain": "structural",
+  "title": "How a section loss moves the margin for traffic (KW51 tie)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "Npl_kN": "number",
+    "share_used": "number",
+    "margin_kN": "number",
+    "margin_10pct_kN": "number",
+    "margin_lost_pct": "number",
+    "loss_halving_pct": "number"
+  },
+  "checks": [
+    {
+      "field": "Npl_kN",
+      "type": "number",
+      "expected": 16529.0,
+      "tol_abs": 10
+    },
+    {
+      "field": "share_used",
+      "type": "number",
+      "expected": 0.497,
+      "tol_abs": 0.005
+    },
+    {
+      "field": "margin_kN",
+      "type": "number",
+      "expected": 8309.0,
+      "tol_abs": 10
+    },
+    {
+      "field": "margin_10pct_kN",
+      "type": "number",
+      "expected": 6656.0,
+      "tol_abs": 10
+    },
+    {
+      "field": "margin_lost_pct",
+      "type": "number",
+      "expected": 19.9,
+      "tol_abs": 0.3
+    },
+    {
+      "field": "loss_halving_pct",
+      "type": "number",
+      "expected": 25.1,
+      "tol_abs": 0.3
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should show that a section loss s removes s / (1 - u) of the margin, about twice the loss here, so a 10% loss of section is not a 10% lower capacity for traffic; and say that these are axial margins, not a rating: the tie also bends (1,103 kNm under the permanent load in the same model), the railway traffic load is not included, no load or resistance factors are applied, and with the deck working with the girder the girder takes less than the girder-alone force, so 0.497 is the upper end of its share."
+    }
+  ],
+  "expert_notes": "0.07688 x 215,000 = 16,529 kN; 8,220 / 16,529 = 0.497; 16,529 - 8,220 = 8,309 kN; 0.9 x 16,529 - 8,220 = 6,656 kN, 19.9% less; s = 0.5 x (1 - 0.497) = 25.1%.",
+  "mock_answer": {
+    "Npl_kN": 16529.0,
+    "share_used": 0.497,
+    "margin_kN": 8309.0,
+    "margin_10pct_kN": 6656.0,
+    "margin_lost_pct": 19.9,
+    "loss_halving_pct": 25.1
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

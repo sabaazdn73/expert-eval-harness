@@ -1,0 +1,54 @@
+{
+  "id": "str-br-sensor-coverage",
+  "domain": "structural",
+  "title": "What a monitoring record can compare (KW51 sensors)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "xL_a": "number",
+    "xL_b": "number",
+    "channels_before_after": "number",
+    "arch_compare": "number"
+  },
+  "checks": [
+    {
+      "field": "xL_a",
+      "type": "number",
+      "expected": 0.2933,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "xL_b",
+      "type": "number",
+      "expected": 0.7067,
+      "tol_abs": 0.002
+    },
+    {
+      "field": "channels_before_after",
+      "type": "number",
+      "expected": 6,
+      "tol_abs": 0
+    },
+    {
+      "field": "arch_compare",
+      "type": "number",
+      "expected": 0,
+      "tol_abs": 0
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that only the six deck channels exist in both periods, so before and after comparisons of shapes use those six only, and arch modes are seen there only through the deck; that the deck sensors sit symmetrically at about 0.29, 0.50 and 0.71 of the span; and that missing hours are left out rather than filled with zeros or interpolated, with the number of hours on each side stated."
+    }
+  ],
+  "expert_notes": "(34.558 - 1.059) / 114.198 = 0.2933; (81.758 - 1.059) / 114.198 = 0.7067. Arch channels: none before 27 Sep 2019 in the file.",
+  "mock_answer": {
+    "xL_a": 0.2933,
+    "xL_b": 0.7067,
+    "channels_before_after": 6,
+    "arch_compare": 0
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

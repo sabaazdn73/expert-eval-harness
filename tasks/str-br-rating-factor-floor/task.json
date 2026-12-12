@@ -1,0 +1,54 @@
+{
+  "id": "str-br-rating-factor-floor",
+  "domain": "structural",
+  "title": "LRFR rating factor with condition and system factors",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "phi_c_phi_s": "number",
+    "C_kN": "number",
+    "RF": "number",
+    "RF_no_floor": "number"
+  },
+  "checks": [
+    {
+      "field": "phi_c_phi_s",
+      "type": "number",
+      "expected": 0.85,
+      "tol_abs": 0.001
+    },
+    {
+      "field": "C_kN",
+      "type": "number",
+      "expected": 13347.0,
+      "tol_abs": 15
+    },
+    {
+      "field": "RF",
+      "type": "number",
+      "expected": 0.878,
+      "tol_abs": 0.01
+    },
+    {
+      "field": "RF_no_floor",
+      "type": "number",
+      "expected": 0.496,
+      "tol_abs": 0.01
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should apply the rule that phi_c x phi_s is not taken below 0.85 for the strength limit state, so 0.90 x 0.85 = 0.765 becomes 0.85, and give RF of about 0.88: below 1.0, so the tie is not adequate for this live load at the inventory level. It should say that the method is the US highway LRFR and does not apply to a railway bridge such as KW51, which is rated for railway traffic under the rules of its own owner and country (it may name, for example, 49 CFR 237.71 for US railroads or EN 1990-2 for assessment in Europe)."
+    }
+  ],
+  "expert_notes": "WSDOT BDM M 23-50.25, 13.1.1: phi_c 0.90 (fair), phi_s 0.85 (welded, two-girder/truss/arch), phi_c phi_s >= 0.85 -> 0.85. C = 0.85 x 0.95 x 16,529 = 13,347 kN. RF = (13,347 - 1.25 x 8,220) / (1.75 x 2,000) = 0.878. Without the floor: 0.765 x 0.95 x 16,529 = 12,012, RF = 0.496.",
+  "mock_answer": {
+    "phi_c_phi_s": 0.85,
+    "C_kN": 13347.0,
+    "RF": 0.878,
+    "RF_no_floor": 0.496
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

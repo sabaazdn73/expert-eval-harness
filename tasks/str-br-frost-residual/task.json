@@ -1,0 +1,46 @@
+{
+  "id": "str-br-frost-residual",
+  "domain": "structural",
+  "title": "A natural frequency in frost (KW51 mode 13)",
+  "prompt": "prompt.md",
+  "files": [],
+  "answer_format": {
+    "pred_10C_Hz": "number",
+    "resid_Hz": "number",
+    "resid_sd": "number"
+  },
+  "checks": [
+    {
+      "field": "pred_10C_Hz",
+      "type": "number",
+      "expected": 6.3149,
+      "tol_abs": 0.0005
+    },
+    {
+      "field": "resid_Hz",
+      "type": "number",
+      "expected": 0.1507,
+      "tol_abs": 0.001
+    },
+    {
+      "field": "resid_sd",
+      "type": "number",
+      "expected": 12.4,
+      "tol_abs": 0.3
+    }
+  ],
+  "rubric": [
+    {
+      "id": "r1",
+      "text": "The response should say that the line holds only for 2 deg C or more; that this hour matches the cold behaviour of the bridge before the works (the median hour below 0 deg C was about 0.16 Hz above the line), a stiffening in frost, for example of the ballast layer; that a rise in frequency in frost is not damage; and that frost hours should be modelled separately or left out of a model learnt on warm hours, not fitted into one straight line."
+    }
+  ],
+  "expert_notes": "6.3462 -0.00313 x 10 = 6.3149 Hz. At -1: 6.3493 Hz; 6.50 - 6.3493 = 0.1507 Hz = 12.4 sd.",
+  "mock_answer": {
+    "pred_10C_Hz": 6.3149,
+    "resid_Hz": 0.1507,
+    "resid_sd": 12.4
+  },
+  "refs": [],
+  "source": "Review Notebook, Bridge Module B11: Inspection, rating and monitoring (docs/review-notebook/), railway bridge KW51, data CC BY-NC-SA 4.0"
+}

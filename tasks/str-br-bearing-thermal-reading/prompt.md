@@ -1,0 +1,7 @@
+Railway bridge KW51 (a steel tied arch in Leuven, Belgium) has four bearings 114.198 m apart along the bridge. At the Brussels end, bearing N1 is fixed and bearing N2 is fixed along the bridge; at the Leuven end, N3 is fixed across the bridge only and N4 is free. Take the coefficient of thermal expansion of steel as 12 x 10^-6 per deg C. The monitoring recorded steel surface temperatures from -3.0 to 37.9 deg C. The bearing drawing gives the Leuven bearings a movement along the bridge of +106 mm "including the effect of self-weight and ballast" and -34 mm "without loads", and prints no temperature range.
+
+On two inspections, bearing N4 is read at steel surface temperatures of 4 deg C and 24 deg C, and is 25 mm further towards Leuven on the warm day (assumed readings).
+
+Please give (a) the free thermal movement at the Leuven bearings per deg C, in mm; (b) the movement over the recorded temperature range, in mm; (c) the expected movement between the two inspections, in mm; and (d) the difference between the expected and the measured movement, in mm. Then say where the bridge moves, what the readings tell the inspector, and how bearing positions should be recorded.
+
+Data: KW51 blueprints, finite element model and sensor definitions, K. Maes, M. van de Velde and G. Lombaert, Zenodo 2025, doi:10.5281/zenodo.17366771; monitoring data, K. Maes and G. Lombaert, Zenodo 2020, doi:10.5281/zenodo.3745914; both CC BY-NC-SA 4.0.

@@ -136,7 +136,7 @@ All three are sole-author papers by Saba Azadegan.
 ### Used in other projects
 
 - **OpenEnv:** a structural review environment with 26 expert tasks from this repository ([pull request #1808](https://github.com/openenv/OpenEnv/pull/1808), open).
-- **Liquid AI cookbook:** an Evaluation entry for [examples/lfm-structural-review](examples/lfm-structural-review/README.md) ([pull request #161](https://github.com/Liquid4All/cookbook/pull/161), open).
+- **Liquid AI cookbook:** an Evaluation entry for [examples/lfm-structural-review](examples/lfm-structural-review/README.md) ([pull request #161](https://github.com/Liquid4All/cookbook/pull/161), merged on 14 December 2026).
 - **[tnega.app/eval](https://www.tnega.app/eval/):** a read-only copy of the task pipeline dashboard, with each hackathon task's stages and results, without prompts, keys or traps.
 
 ## Method: where the human belongs

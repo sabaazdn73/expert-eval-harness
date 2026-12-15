@@ -15,10 +15,10 @@ Listed in awesome-ai-agents under Evaluation Frameworks: https://github.com/slav
 - The sandbox changed a score: in Vertex AI's own code tool Gemini 4 Argon wrote no answer on the task with CSV files; in the shared sandbox it scored 8 of 14.
 - Team review on the public skybridge task (Claude Sonnet 5.5 as six agents, without the code text): the team accepted 3.66 in. of movement where ASCE 7-22 §12.12.3 calls for 5.69 in. against 5.0 in. of travel, 5 of 12, fail. Alone the same model scored 5 and 4 of 12; alone with the code library, 11 and 11 of 12. One trial: a mechanism, not a rate.
 
-## Papers under review (sole author: Saba Azadegan)
+## Papers (sole author: Saba Azadegan)
 
 - Right arithmetic, wrong rule: four case studies of what AI evaluations miss in safety-critical structural engineering review. Short paper, TAIS 2027 (Technical AI Safety Conference), submitted December 2026. Draws on the six review tasks, the team review run, expert tasks written for an AI-training platform, and a commercial engineering app builder.
-- Can an AI-drafted review be signed? Language model errors in concrete design review. Abstract, ISEC-2027 (Pomona, California), submitted November 2026. Classifies model errors on the six tasks by what they would mean in a signed review (life safety, durability, cost).
+- Can an AI-drafted review be signed? Language-model errors in reinforced concrete design review and a check library for engineers. Abstract accepted, ISEC-2027 (Pomona, California), December 2026; full paper in preparation. Acceptance letter: docs/papers/ISEC_2027_Abstract_Acceptance_Letter_STR-06.pdf. Classifies model errors on the six tasks by what they would mean in a signed review (life safety, durability, cost), and presents Code Town (https://www.tnega.app/town/) as an open check library for reinforced concrete review.
 - Where language models fail in structural engineering review: expert-designed tasks and the code-edition trap. Abstract, EG-ICE 2027 (Lund, Sweden), submitted November 2026. The same tasks from the evaluation method: failures came from the governing rule and code edition, not arithmetic.
 
 ## Documents
